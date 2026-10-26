@@ -1304,7 +1304,7 @@ private fun ChannelLogosGrid(
                 rowChannels.forEachIndexed { colIndex, channel ->
                     val globalColIndex = gridRowIndex * 7 + colIndex
                     val isFocused = focusedRowIndex == rowIndex && focusedColIndex == globalColIndex
-                    val focusRequester = channelFocusRequesters[Pair(rowIndex, globalColIndex)] ?: FocusRequester()
+                    val focusRequester = channelFocusRequesters[Pair(rowIndex, globalColIndex)] ?: rememberFallbackFocusRequester()
 
                     ChannelLogoCard(
                         channel = channel,
@@ -4909,7 +4909,7 @@ private fun MojeEmptyStateChannelRow(
                     colIndex == effectiveFocusIndex &&
                     focusedColIndex == 0
                 val fr = if (colIndex == effectiveFocusIndex) {
-                    rowFocusRequesters[Pair(rowIndex, 0)] ?: FocusRequester()
+                    rowFocusRequesters[Pair(rowIndex, 0)] ?: rememberFallbackFocusRequester()
                 } else {
                     FocusRequester()
                 }
@@ -5006,7 +5006,7 @@ private fun MojeEmptyStateChannelRow(
         // CategoryIcon at x=80 (always visible; renders above LazyRow via z-order).
         Box(modifier = Modifier.offset(x = sx(80), y = sy(0))) {
             val categoryIsFocused = isCurrentRow && focusedColIndex == -1
-            val categoryFR = rowFocusRequesters[Pair(rowIndex, -1)] ?: FocusRequester()
+            val categoryFR = rowFocusRequesters[Pair(rowIndex, -1)] ?: rememberFallbackFocusRequester()
             CategoryIcon(
                 text = label,
                 isFocused = categoryIsFocused,
@@ -7419,7 +7419,7 @@ fun StartUnifiedChannelRow(
                                    colIndex == effectiveFocusIndex &&
                                    focusedColIndex == 0
 
-                val focusRequester = channelFocusRequesters[Pair(rowIndex, colIndex)] ?: FocusRequester()
+                val focusRequester = channelFocusRequesters[Pair(rowIndex, colIndex)] ?: rememberFallbackFocusRequester()
                 val postFocusPad = rememberPostFocusedCardPadding(
                     isPrevCardFocused = rowIndex == focusedRowIndex && focusedColIndex == 0 &&
                             colIndex == effectiveFocusIndex + 1,
@@ -7522,7 +7522,7 @@ fun StartUnifiedChannelRow(
                         onChannelContentFocusChange(rowIndex, -1)
                     }
                 },
-                focusRequester = categoryFocusRequester ?: FocusRequester(),
+                focusRequester = categoryFocusRequester ?: rememberFallbackFocusRequester(),
                 sx = sx,
                 sy = sy
             )
@@ -7748,7 +7748,7 @@ private fun StartShortcuts(
                     StartShortcutCard(
                         shortcut = shortcut,
                         isFocused = currentRow == 2 && index == focusedIndex, // Show border only when Shortcuts row is focused AND this shortcut is selected
-                        focusRequester = focusRequesters[index] ?: FocusRequester(),
+                        focusRequester = focusRequesters[index] ?: rememberFallbackFocusRequester(),
                         onNavigateToChannelGrid = onNavigateToChannelGrid,
                         onNavigateToVodGrid = onNavigateToVodGrid,
                         onNavigateToKinoGrid = onNavigateToKinoGrid,
@@ -8978,7 +8978,7 @@ private fun StartUnifiedChannelRow(
                                    colIndex == effectiveFocusIndex &&
                                    focusedColIndex == 0
 
-                val focusRequester = channelFocusRequesters[Pair(rowIndex, colIndex)] ?: FocusRequester()
+                val focusRequester = channelFocusRequesters[Pair(rowIndex, colIndex)] ?: rememberFallbackFocusRequester()
                 val postFocusPad = rememberPostFocusedCardPadding(
                     isPrevCardFocused = rowIndex == focusedRowIndex && focusedColIndex == 0 &&
                             colIndex == effectiveFocusIndex + 1,
@@ -9657,7 +9657,7 @@ fun MojeUnifiedChannelRow(
             ) {
                 MojeManageRecordingsButton(
                     isFocused = isCurrentRow && focusedColIndex == 0,
-                    focusRequester = channelFocusRequesters[Pair(rowIndex, 0)] ?: FocusRequester(),
+                    focusRequester = channelFocusRequesters[Pair(rowIndex, 0)] ?: rememberFallbackFocusRequester(),
                     onFocusChange = { onChannelContentFocusChange(rowIndex, 0) },
                     onClick = { onNavigateToRecordingsGrid("Zarządzaj nagraniami", "MOJE") },
                     sx = sx,
@@ -9669,7 +9669,7 @@ fun MojeUnifiedChannelRow(
                     totalHours = 300,
                     isBuyButtonFocused = isCurrentRow && focusedColIndex == 1,
                     buyButtonFocusRequester = channelFocusRequesters[Pair(rowIndex, 1)]
-                        ?: FocusRequester(),
+                        ?: rememberFallbackFocusRequester(),
                     onBuyButtonFocusChange = { onChannelContentFocusChange(rowIndex, 1) },
                     // restoreFocusTo OBOWIĄZKOWO: bez niego zaślepka zabiera fokus
                     // i po jej zamknięciu nikt go nie ma — strzałki przestają
@@ -9695,7 +9695,7 @@ fun MojeUnifiedChannelRow(
             ) {
                 mojeNagraniaShortcuts.forEachIndexed { colIndex, shortcut ->
                     val isItemFocused = isCurrentRow && colIndex == focusedColIndex
-                    val focusRequester = channelFocusRequesters[Pair(rowIndex, colIndex)] ?: FocusRequester()
+                    val focusRequester = channelFocusRequesters[Pair(rowIndex, colIndex)] ?: rememberFallbackFocusRequester()
 
                     ShortcutCardV2(
                         shortcut = shortcut,
@@ -9741,7 +9741,7 @@ fun MojeUnifiedChannelRow(
         // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
         // Special rendering for "Skróty" sub-channel (single shortcut card v4 - half height)
         else if (channel == "Skróty") {
-            val shortcutFocusRequester = channelFocusRequesters[Pair(rowIndex, 0)] ?: FocusRequester()
+            val shortcutFocusRequester = channelFocusRequesters[Pair(rowIndex, 0)] ?: rememberFallbackFocusRequester()
             MojeShortcutCardV4(
                 isFocused = isCurrentRow && focusedColIndex == 0,
                 focusRequester = shortcutFocusRequester,
@@ -9770,7 +9770,7 @@ fun MojeUnifiedChannelRow(
                     val channel = tvChannels[colIndex]
                     // Direct focus model (same as TELEWIZJA)
                     val isItemFocused = rowIndex == focusedRowIndex && colIndex == focusedColIndex
-                    val focusRequester = channelFocusRequesters[Pair(rowIndex, colIndex)] ?: FocusRequester()
+                    val focusRequester = channelFocusRequesters[Pair(rowIndex, colIndex)] ?: rememberFallbackFocusRequester()
 
                     ChannelListCard(
                         channel = channel,
@@ -9875,7 +9875,7 @@ fun MojeUnifiedChannelRow(
                     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
                     // FIX: Only assign FocusRequester to currently visible item (like WIDEO)
                     val focusRequester = if (colIndex == lazyListState.firstVisibleItemIndex) {
-                        channelFocusRequesters[Pair(rowIndex, 0)] ?: FocusRequester()
+                        channelFocusRequesters[Pair(rowIndex, 0)] ?: rememberFallbackFocusRequester()
                     } else {
                         FocusRequester()
                     }
@@ -9900,7 +9900,7 @@ fun MojeUnifiedChannelRow(
                     // Same pattern as PackageCard above - see Component #3 documentation
                     // FIX: Only assign FocusRequester to currently visible item (like WIDEO)
                     val focusRequester = if (colIndex == effectiveFocusIndex) {
-                        channelFocusRequesters[Pair(rowIndex, 0)] ?: FocusRequester()
+                        channelFocusRequesters[Pair(rowIndex, 0)] ?: rememberFallbackFocusRequester()
                     } else {
                         FocusRequester()
                     }
@@ -10108,7 +10108,7 @@ fun MojeUnifiedChannelRow(
                         Log.d("MOJE_DEBUG", "CategoryIcon '$channel' (row $rowIndex) gained focus")
                     }
                 },
-                focusRequester = categoryFocusRequester ?: FocusRequester(),
+                focusRequester = categoryFocusRequester ?: rememberFallbackFocusRequester(),
                 sx = sx,
                 sy = sy,
                 logoDrawableId = if (!isSubChannel) logoDrawableId else null,
@@ -12202,7 +12202,7 @@ fun AplikacjeUnifiedChannelRow(
                     val isItemFocused = rowIndex == focusedRowIndex &&
                             colIndex == lazyListState.firstVisibleItemIndex &&
                             focusedColIndex == 0
-                    val focusRequester = channelFocusRequesters[Pair(rowIndex, colIndex)] ?: FocusRequester()
+                    val focusRequester = channelFocusRequesters[Pair(rowIndex, colIndex)] ?: rememberFallbackFocusRequester()
 
                     StartShortcutCard(
                         shortcut = shortcuts[colIndex],
@@ -12222,7 +12222,7 @@ fun AplikacjeUnifiedChannelRow(
                     val isItemFocused = rowIndex == focusedRowIndex &&
                             colIndex == lazyListState.firstVisibleItemIndex &&
                             focusedColIndex == 0
-                    val focusRequester = channelFocusRequesters[Pair(rowIndex, colIndex)] ?: FocusRequester()
+                    val focusRequester = channelFocusRequesters[Pair(rowIndex, colIndex)] ?: rememberFallbackFocusRequester()
 
                     AppIconCard(
                         app = app,
@@ -12241,7 +12241,7 @@ fun AplikacjeUnifiedChannelRow(
                     val isItemFocused = rowIndex == focusedRowIndex &&
                             colIndex == effectiveFocusIndex &&
                             focusedColIndex == 0
-                    val focusRequester = channelFocusRequesters[Pair(rowIndex, colIndex)] ?: FocusRequester()
+                    val focusRequester = channelFocusRequesters[Pair(rowIndex, colIndex)] ?: rememberFallbackFocusRequester()
                     val postFocusPad = rememberPostFocusedCardPadding(
                         isPrevCardFocused = rowIndex == focusedRowIndex && focusedColIndex == 0 &&
                                 colIndex == effectiveFocusIndex + 1,
@@ -12297,7 +12297,7 @@ fun AplikacjeUnifiedChannelRow(
             ) {
                 shortcuts.forEachIndexed { colIndex, shortcut ->
                     val isItemFocused = rowIndex == focusedRowIndex && colIndex == focusedColIndex
-                    val focusRequester = channelFocusRequesters[Pair(rowIndex, colIndex)] ?: FocusRequester()
+                    val focusRequester = channelFocusRequesters[Pair(rowIndex, colIndex)] ?: rememberFallbackFocusRequester()
 
                     ShortcutCardV2(
                         shortcut = shortcut,
@@ -12789,7 +12789,7 @@ fun OdkrywajUnifiedChannelRow(
                     // 5 shortcuts (items 0-4)
                     shortcuts.forEachIndexed { colIndex, shortcut ->
                         val isItemFocused = rowIndex == focusedRowIndex && colIndex == focusedColIndex
-                        val focusRequester = channelFocusRequesters[Pair(rowIndex, colIndex)] ?: FocusRequester()
+                        val focusRequester = channelFocusRequesters[Pair(rowIndex, colIndex)] ?: rememberFallbackFocusRequester()
 
                         StartShortcutCard(
                             shortcut = shortcut,
@@ -12810,7 +12810,7 @@ fun OdkrywajUnifiedChannelRow(
                     // Plus button (item 5)
                     val plusButtonIndex = 5
                     val isPlusButtonFocused = rowIndex == focusedRowIndex && plusButtonIndex == focusedColIndex
-                    val plusButtonFocusRequester = channelFocusRequesters[Pair(rowIndex, plusButtonIndex)] ?: FocusRequester()
+                    val plusButtonFocusRequester = channelFocusRequesters[Pair(rowIndex, plusButtonIndex)] ?: rememberFallbackFocusRequester()
 
                     ShortcutAddButton(
                         isFocused = isPlusButtonFocused,
@@ -12849,7 +12849,7 @@ fun OdkrywajUnifiedChannelRow(
                         val shortcut = shortcutsV3[colIndex]
                         // Direct focus tracking - focus follows focusedColIndex
                         val isItemFocused = rowIndex == focusedRowIndex && colIndex == focusedColIndex
-                        val focusRequester = channelFocusRequesters[Pair(rowIndex, colIndex)] ?: FocusRequester()
+                        val focusRequester = channelFocusRequesters[Pair(rowIndex, colIndex)] ?: rememberFallbackFocusRequester()
 
                         ShortcutCardV3(
                             shortcut = shortcut,
@@ -12890,7 +12890,7 @@ fun OdkrywajUnifiedChannelRow(
                     items(shortcutsV4.size) { colIndex ->
                         val shortcut = shortcutsV4[colIndex]
                         val isItemFocused = rowIndex == focusedRowIndex && colIndex == focusedColIndex
-                        val focusRequester = channelFocusRequesters[Pair(rowIndex, colIndex)] ?: FocusRequester()
+                        val focusRequester = channelFocusRequesters[Pair(rowIndex, colIndex)] ?: rememberFallbackFocusRequester()
 
                         ShortcutCardV4(
                             shortcut = shortcut,
@@ -12926,7 +12926,7 @@ fun OdkrywajUnifiedChannelRow(
                         val isItemFocused = rowIndex == focusedRowIndex &&
                                 colIndex == lazyListState.firstVisibleItemIndex &&
                                 focusedColIndex == 0
-                        val focusRequester = channelFocusRequesters[Pair(rowIndex, colIndex)] ?: FocusRequester()
+                        val focusRequester = channelFocusRequesters[Pair(rowIndex, colIndex)] ?: rememberFallbackFocusRequester()
 
                         CollectionSliderCard(
                             vodContent = vodContent,
@@ -12962,7 +12962,7 @@ fun OdkrywajUnifiedChannelRow(
                         // Direct focus check: item is focused when its indices match
                         val isItemFocused = rowIndex == focusedRowIndex && colIndex == focusedColIndex
                         // Each item gets its own FocusRequester
-                        val focusRequester = channelFocusRequesters[Pair(rowIndex, colIndex)] ?: FocusRequester()
+                        val focusRequester = channelFocusRequesters[Pair(rowIndex, colIndex)] ?: rememberFallbackFocusRequester()
 
                         AppIconCard(
                             app = app,
@@ -13054,7 +13054,7 @@ fun OdkrywajUnifiedChannelRow(
                             BannerPromoButton(
                                 text = "Wypożycz: 19,99 zł / 48 h",
                                 isFocused = button1Focused,
-                                focusRequester = channelFocusRequesters[Pair(rowIndex, 0)] ?: FocusRequester(),
+                                focusRequester = channelFocusRequesters[Pair(rowIndex, 0)] ?: rememberFallbackFocusRequester(),
                                 onFocusChange = { onChannelContentFocusChange(rowIndex, 0) },
                                 onClick = { /* TODO: Navigate to rent screen */ },
                                 sx = sx,
@@ -13066,7 +13066,7 @@ fun OdkrywajUnifiedChannelRow(
                             BannerPromoButton(
                                 text = "Więcej informacji",
                                 isFocused = button2Focused,
-                                focusRequester = channelFocusRequesters[Pair(rowIndex, 1)] ?: FocusRequester(),
+                                focusRequester = channelFocusRequesters[Pair(rowIndex, 1)] ?: rememberFallbackFocusRequester(),
                                 onFocusChange = { onChannelContentFocusChange(rowIndex, 1) },
                                 onClick = { /* TODO: Navigate to details screen */ },
                                 sx = sx,
@@ -13091,7 +13091,7 @@ fun OdkrywajUnifiedChannelRow(
                         val isItemFocused = rowIndex == focusedRowIndex &&
                                 colIndex == lazyListState.firstVisibleItemIndex &&
                                 focusedColIndex == 0
-                        val focusRequester = channelFocusRequesters[Pair(rowIndex, colIndex)] ?: FocusRequester()
+                        val focusRequester = channelFocusRequesters[Pair(rowIndex, colIndex)] ?: rememberFallbackFocusRequester()
 
                         Top10ContentCard(
                             vodContent = vodContent,
@@ -13131,7 +13131,7 @@ fun OdkrywajUnifiedChannelRow(
                         val isItemFocused = rowIndex == focusedRowIndex &&
                                 colIndex == lazyListState.firstVisibleItemIndex &&
                                 focusedColIndex == 0
-                        val focusRequester = channelFocusRequesters[Pair(rowIndex, colIndex)] ?: FocusRequester()
+                        val focusRequester = channelFocusRequesters[Pair(rowIndex, colIndex)] ?: rememberFallbackFocusRequester()
 
                         if (useVodCardWithPrice) {
                             // Use VodContentCard (220x380) with scale animation and price
@@ -13192,7 +13192,7 @@ fun OdkrywajUnifiedChannelRow(
                 // Horizontal miniatures row
                 if (rowContent.isEmpty()) {
                     // Empty content placeholder - attach FocusRequester to prevent crash
-                    val focusRequester = channelFocusRequesters[Pair(rowIndex, 0)] ?: FocusRequester()
+                    val focusRequester = channelFocusRequesters[Pair(rowIndex, 0)] ?: rememberFallbackFocusRequester()
                     val isItemFocused = rowIndex == focusedRowIndex && focusedColIndex == 0
 
                     Box(
@@ -13236,7 +13236,7 @@ fun OdkrywajUnifiedChannelRow(
                                     focusedColIndex == 0
                             // Focus window — patrz collection-slider (FR na widocznej karcie)
                             val focusRequester = if (colIndex == effectiveFocusIndex) {
-                                channelFocusRequesters[Pair(rowIndex, 0)] ?: FocusRequester()
+                                channelFocusRequesters[Pair(rowIndex, 0)] ?: rememberFallbackFocusRequester()
                             } else {
                                 FocusRequester()
                             }
@@ -13383,7 +13383,7 @@ fun OdkrywajUnifiedChannelRow(
                             onChannelContentFocusChange(rowIndex, -1)
                         }
                     },
-                    focusRequester = categoryFocusRequester ?: FocusRequester(),
+                    focusRequester = categoryFocusRequester ?: rememberFallbackFocusRequester(),
                     sx = sx,
                     sy = sy,
                     logoUrl = null,
@@ -13794,7 +13794,7 @@ fun TelewizjaUnifiedChannelRow(
                         val isItemFocused = rowIndex == focusedRowIndex &&
                                            colIndex == lazyListState.firstVisibleItemIndex &&
                                            focusedColIndex == 0
-                        val focusRequester = channelFocusRequesters[Pair(rowIndex, colIndex)] ?: FocusRequester()
+                        val focusRequester = channelFocusRequesters[Pair(rowIndex, colIndex)] ?: rememberFallbackFocusRequester()
 
                         SliderMaxCard(
                             vodContent = vodContent,
@@ -13828,7 +13828,7 @@ fun TelewizjaUnifiedChannelRow(
                     // 5 shortcuts (items 0-4)
                     shortcuts.forEachIndexed { colIndex, shortcut ->
                         val isItemFocused = rowIndex == focusedRowIndex && colIndex == focusedColIndex
-                        val focusRequester = channelFocusRequesters[Pair(rowIndex, colIndex)] ?: FocusRequester()
+                        val focusRequester = channelFocusRequesters[Pair(rowIndex, colIndex)] ?: rememberFallbackFocusRequester()
 
                         StartShortcutCard(
                             shortcut = shortcut,
@@ -13849,7 +13849,7 @@ fun TelewizjaUnifiedChannelRow(
                     // Plus button (item 5)
                     val plusButtonIndex = 5
                     val isPlusButtonFocused = rowIndex == focusedRowIndex && plusButtonIndex == focusedColIndex
-                    val plusButtonFocusRequester = channelFocusRequesters[Pair(rowIndex, plusButtonIndex)] ?: FocusRequester()
+                    val plusButtonFocusRequester = channelFocusRequesters[Pair(rowIndex, plusButtonIndex)] ?: rememberFallbackFocusRequester()
 
                     ShortcutAddButton(
                         isFocused = isPlusButtonFocused,
@@ -13872,7 +13872,7 @@ fun TelewizjaUnifiedChannelRow(
                 ) {
                     serviceLogos.forEachIndexed { colIndex, service ->
                         val isItemFocused = rowIndex == focusedRowIndex && colIndex == focusedColIndex
-                        val focusRequester = channelFocusRequesters[Pair(rowIndex, colIndex)] ?: FocusRequester()
+                        val focusRequester = channelFocusRequesters[Pair(rowIndex, colIndex)] ?: rememberFallbackFocusRequester()
 
                         ServiceLogoCard(
                             service = service,
@@ -13909,7 +13909,7 @@ fun TelewizjaUnifiedChannelRow(
                     // CategoryIcon as first item
                     item {
                         val isCategoryIconFocused = rowIndex == focusedRowIndex && focusedColIndex == -1
-                        val categoryIconFocusRequester = channelFocusRequesters[Pair(rowIndex, -1)] ?: FocusRequester()
+                        val categoryIconFocusRequester = channelFocusRequesters[Pair(rowIndex, -1)] ?: rememberFallbackFocusRequester()
 
                         CategoryIcon(
                             text = channel,
@@ -13930,7 +13930,7 @@ fun TelewizjaUnifiedChannelRow(
                     items(tvChannelLogos.size) { colIndex ->
                         val channel = tvChannelLogos[colIndex]
                         val isItemFocused = rowIndex == focusedRowIndex && colIndex == focusedColIndex
-                        val focusRequester = channelFocusRequesters[Pair(rowIndex, colIndex)] ?: FocusRequester()
+                        val focusRequester = channelFocusRequesters[Pair(rowIndex, colIndex)] ?: rememberFallbackFocusRequester()
 
                         TvChannelIconCard(
                             channel = channel,
@@ -13949,7 +13949,7 @@ fun TelewizjaUnifiedChannelRow(
                 // CategoryIcon in WIDEO style (text-only with black background)
                 if (tvChannelLogos.isEmpty()) {
                     // Empty content placeholder - attach FocusRequester to prevent crash
-                    val focusRequester = channelFocusRequesters[Pair(rowIndex, 0)] ?: FocusRequester()
+                    val focusRequester = channelFocusRequesters[Pair(rowIndex, 0)] ?: rememberFallbackFocusRequester()
                     val isItemFocused = rowIndex == focusedRowIndex && focusedColIndex == 0
 
                     Box(
@@ -13989,7 +13989,7 @@ fun TelewizjaUnifiedChannelRow(
                             // ✅ Direct focus check: item is focused when its indices match
                             val isItemFocused = rowIndex == focusedRowIndex && colIndex == focusedColIndex
                             // ⭐ Each item gets its own FocusRequester (from map or new) - like APLIKACJE
-                            val focusRequester = channelFocusRequesters[Pair(rowIndex, colIndex)] ?: FocusRequester()
+                            val focusRequester = channelFocusRequesters[Pair(rowIndex, colIndex)] ?: rememberFallbackFocusRequester()
 
                             // "Moja lista kanałów" uses position 01-09, others use channel number without zero
                             val isMojaLista = channel == "Moja lista kanałów"
@@ -14048,7 +14048,7 @@ fun TelewizjaUnifiedChannelRow(
                         val isItemFocused = rowIndex == focusedRowIndex &&
                                            colIndex == lazyListState.firstVisibleItemIndex &&
                                            focusedColIndex == 0
-                        val focusRequester = channelFocusRequesters[Pair(rowIndex, colIndex)] ?: FocusRequester()
+                        val focusRequester = channelFocusRequesters[Pair(rowIndex, colIndex)] ?: rememberFallbackFocusRequester()
 
                         TvAppIconCard(
                             channel = channel,
@@ -14064,7 +14064,7 @@ fun TelewizjaUnifiedChannelRow(
                 // CategoryIcon (floating, outside LazyRow)
                 Box(modifier = Modifier.offset(x = sx(80), y = sy(0))) {
                     val categoryIsFocused = rowIndex == focusedRowIndex && focusedColIndex == -1
-                    val categoryFocusRequester = channelFocusRequesters[Pair(rowIndex, -1)] ?: FocusRequester()
+                    val categoryFocusRequester = channelFocusRequesters[Pair(rowIndex, -1)] ?: rememberFallbackFocusRequester()
 
                     CategoryIcon(
                         text = channel,
@@ -14084,7 +14084,7 @@ fun TelewizjaUnifiedChannelRow(
                 // Uses VodContent for all collection-slider channels (including "Kategorie EPG")
                 if (rowContent.isEmpty()) {
                     // ✅ Empty content placeholder - attach FocusRequester to prevent crash during restoration
-                    val focusRequester = channelFocusRequesters[Pair(rowIndex, 0)] ?: FocusRequester()
+                    val focusRequester = channelFocusRequesters[Pair(rowIndex, 0)] ?: rememberFallbackFocusRequester()
                     val isItemFocused = rowIndex == focusedRowIndex && focusedColIndex == 0
 
                     Box(
@@ -14128,7 +14128,7 @@ fun TelewizjaUnifiedChannelRow(
                             // widocznej (fixed-focus) — nie do itemu 0, który po przewinięciu
                             // taśmy bywa odmontowany i requestFocus przy restore padał w ciszy
                             val focusRequester = if (colIndex == lazyListState.firstVisibleItemIndex) {
-                                channelFocusRequesters[Pair(rowIndex, 0)] ?: FocusRequester()
+                                channelFocusRequesters[Pair(rowIndex, 0)] ?: rememberFallbackFocusRequester()
                             } else {
                                 FocusRequester()
                             }
@@ -14207,7 +14207,7 @@ fun TelewizjaUnifiedChannelRow(
                         val isItemFocused = rowIndex == focusedRowIndex &&
                                 colIndex == lazyListState.firstVisibleItemIndex &&
                                 focusedColIndex == 0
-                        val focusRequester = channelFocusRequesters[Pair(rowIndex, colIndex)] ?: FocusRequester()
+                        val focusRequester = channelFocusRequesters[Pair(rowIndex, colIndex)] ?: rememberFallbackFocusRequester()
 
                         Top10ContentCard(
                             vodContent = vodContent,
@@ -14247,7 +14247,7 @@ fun TelewizjaUnifiedChannelRow(
                         val isItemFocused = rowIndex == focusedRowIndex &&
                                 colIndex == lazyListState.firstVisibleItemIndex &&
                                 focusedColIndex == 0
-                        val focusRequester = channelFocusRequesters[Pair(rowIndex, colIndex)] ?: FocusRequester()
+                        val focusRequester = channelFocusRequesters[Pair(rowIndex, colIndex)] ?: rememberFallbackFocusRequester()
 
                         if (useVodCardWithPrice) {
                             // Use VodContentCard (220x380) with scale animation and price
@@ -14307,7 +14307,7 @@ fun TelewizjaUnifiedChannelRow(
                 // Horizontal miniatures row
                 if (rowContent.isEmpty()) {
                     // Empty content placeholder - attach FocusRequester to prevent crash
-                    val focusRequester = channelFocusRequesters[Pair(rowIndex, 0)] ?: FocusRequester()
+                    val focusRequester = channelFocusRequesters[Pair(rowIndex, 0)] ?: rememberFallbackFocusRequester()
                     val isItemFocused = rowIndex == focusedRowIndex && focusedColIndex == 0
 
                     Box(
@@ -14351,7 +14351,7 @@ fun TelewizjaUnifiedChannelRow(
                                     focusedColIndex == 0
                             // Focus window — patrz collection-slider (FR na widocznej karcie)
                             val focusRequester = if (colIndex == effectiveFocusIndex) {
-                                channelFocusRequesters[Pair(rowIndex, 0)] ?: FocusRequester()
+                                channelFocusRequesters[Pair(rowIndex, 0)] ?: rememberFallbackFocusRequester()
                             } else {
                                 FocusRequester()
                             }
@@ -14484,7 +14484,7 @@ fun TelewizjaUnifiedChannelRow(
             ) {
                 shortcuts.forEachIndexed { colIndex, shortcut ->
                     val isItemFocused = rowIndex == focusedRowIndex && colIndex == focusedColIndex
-                    val focusRequester = channelFocusRequesters[Pair(rowIndex, colIndex)] ?: FocusRequester()
+                    val focusRequester = channelFocusRequesters[Pair(rowIndex, colIndex)] ?: rememberFallbackFocusRequester()
 
                     ShortcutCardV4(
                         shortcut = shortcut,
@@ -14609,7 +14609,7 @@ fun TelewizjaUnifiedChannelRow(
                             onChannelContentFocusChange(rowIndex, -1)
                         }
                     },
-                    focusRequester = categoryFocusRequester ?: FocusRequester(),
+                    focusRequester = categoryFocusRequester ?: rememberFallbackFocusRequester(),
                     sx = sx,
                     sy = sy,
                     logoUrl = null,
@@ -18678,7 +18678,7 @@ private fun VodUnifiedChannelRow(
                         colIndex == effectiveFocusIndex &&
                         focusedColIndex == 0
 
-                val focusRequester = channelFocusRequesters[Pair(actualRowIndex, colIndex)] ?: FocusRequester()
+                val focusRequester = channelFocusRequesters[Pair(actualRowIndex, colIndex)] ?: rememberFallbackFocusRequester()
 
                 // Detect content type based on channel name
                 val isHorizontal = false // No horizontal channels anymore - all use vertical posters
@@ -18842,7 +18842,7 @@ private fun VodUnifiedChannelRow(
                         onChannelContentFocusChange(actualRowIndex, -1)
                     }
                 },
-                focusRequester = categoryFocusRequester ?: FocusRequester(),
+                focusRequester = categoryFocusRequester ?: rememberFallbackFocusRequester(),
                 sx = sx,
                 sy = sy,
                 logoUrl = null,
@@ -18873,9 +18873,27 @@ internal fun rememberHorizontalEffectiveFocusIndex(
     val itemPlusGapPx = remember(density, cardWidthPx, gapPx) {
         with(density) { (sx(cardWidthPx) + sx(gapPx)).toPx() }
     }
-    return lazyListState.firstVisibleItemIndex +
-        if (lazyListState.firstVisibleItemScrollOffset > itemPlusGapPx / 2) 1 else 0
+    // derivedStateOf: firstVisibleItemScrollOffset zmienia się w KAŻDEJ klatce
+    // przewijania, ale wynik (indeks) tylko raz na pół karty. Bez tego każda
+    // widoczna karta wiersza rekomponowała się kilkanaście razy na jedno
+    // przewinięcie — we wszystkich 11 wierszach używających tej funkcji.
+    val effectiveIndex = remember(lazyListState, itemPlusGapPx) {
+        derivedStateOf {
+            lazyListState.firstVisibleItemIndex +
+                if (lazyListState.firstVisibleItemScrollOffset > itemPlusGapPx / 2) 1 else 0
+        }
+    }
+    return effectiveIndex.value
 }
+
+/**
+ * Stabilny zapasowy FocusRequester dla elementu bez wpisu w mapie requesterów —
+ * jeden obiekt na slot kompozycji zamiast nowego `FocusRequester()` przy każdej
+ * rekompozycji (lint RememberInComposition; każdy nowy obiekt = podmiana węzła
+ * modyfikatora focusRequester).
+ */
+@Composable
+internal fun rememberFallbackFocusRequester(): FocusRequester = remember { FocusRequester() }
 
 /**
  * Animated start padding to add to the card RIGHT AFTER a focused card. Compensates for
@@ -20304,7 +20322,7 @@ private fun VodWszystkieRow(
     ) {
         itemsIndexed(categories) { index, (label, filter) ->
             val isChipFocused = isCurrentRow && focusedColIndex == index
-            val focusRequester = channelFocusRequesters[Pair(actualRowIndex, index)] ?: FocusRequester()
+            val focusRequester = channelFocusRequesters[Pair(actualRowIndex, index)] ?: rememberFallbackFocusRequester()
 
             CategoryChip(
                 label = label,
@@ -20345,7 +20363,7 @@ private fun VodWiecejRow(
 ) {
     val isCurrentRow = actualRowIndex == focusedRowIndex
     val isFocused = isCurrentRow && focusedColIndex == -1
-    val focusRequester = channelFocusRequesters[Pair(actualRowIndex, -1)] ?: FocusRequester()
+    val focusRequester = channelFocusRequesters[Pair(actualRowIndex, -1)] ?: rememberFallbackFocusRequester()
 
     Row(
         modifier = Modifier.fillMaxWidth().padding(start = sx(80)),
@@ -22409,7 +22427,7 @@ fun VerticalShortcutsV2(
     ) {
         shortcuts.forEachIndexed { colIndex, shortcut ->
             val isItemFocused = rowIndex == focusedRowIndex && colIndex == focusedColIndex
-            val focusRequester = channelFocusRequesters[Pair(rowIndex, colIndex)] ?: FocusRequester()
+            val focusRequester = channelFocusRequesters[Pair(rowIndex, colIndex)] ?: rememberFallbackFocusRequester()
 
             ShortcutCardV2(
                 shortcut = shortcut,
@@ -22484,7 +22502,7 @@ fun WideoUnifiedChannelRow(
                     // FocusRequester binds to effective focused card (so the Compose focus
                     // owner moves in sync with the visual zoom).
                     val focusRequester = if (colIndex == effectiveFocusIndex) {
-                        channelFocusRequesters[Pair(rowIndex, 0)] ?: FocusRequester()
+                        channelFocusRequesters[Pair(rowIndex, 0)] ?: rememberFallbackFocusRequester()
                     } else {
                         FocusRequester()
                     }
@@ -22537,7 +22555,7 @@ fun WideoUnifiedChannelRow(
             ) {
                 itemsIndexed(chipCategories) { colIndex, (label, filter) ->
                     val isChipFocused = rowIndex == focusedRowIndex && colIndex == focusedColIndex
-                    val focusRequester = channelFocusRequesters[Pair(rowIndex, colIndex)] ?: FocusRequester()
+                    val focusRequester = channelFocusRequesters[Pair(rowIndex, colIndex)] ?: rememberFallbackFocusRequester()
 
                     CategoryChip(
                         label = label,
