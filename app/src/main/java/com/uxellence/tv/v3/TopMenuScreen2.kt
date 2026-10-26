@@ -10514,7 +10514,9 @@ fun handleMojeChannelsNavigation(
                 Log.d("MOJE_DEBUG", "AUTO-COLLAPSE: UP from Skróty → collapse and focus Moje nagrania")
                 onToggleExpansion?.invoke() // Collapse
                 // After collapse, "Moje nagrania" will be at row=1
-                kotlinx.coroutines.GlobalScope.launch {
+                // coroutineScope (Main) zamiast GlobalScope (Default): requestFocus()
+                // i zapis stanu Compose muszą iść z wątku UI
+                coroutineScope.launch {
                     kotlinx.coroutines.delay(50) // Wait for channel list to update
                     val targetColIndex = if (focusedColIndex == -1) -1 else 0
                     onChannelContentFocusChange(1, targetColIndex)
@@ -10582,7 +10584,9 @@ fun handleMojeChannelsNavigation(
                 Log.d("MOJE_DEBUG", "AUTO-COLLAPSE: DOWN from ZAPLANOWANE → collapse and focus Do obejrzenia")
                 onToggleExpansion?.invoke() // Collapse
                 // After collapse, "Do obejrzenia" will be at row=2
-                kotlinx.coroutines.GlobalScope.launch {
+                // coroutineScope (Main) zamiast GlobalScope (Default): requestFocus()
+                // i zapis stanu Compose muszą iść z wątku UI
+                coroutineScope.launch {
                     kotlinx.coroutines.delay(50) // Wait for channel list to update
                     val targetColIndex = if (focusedColIndex == -1) -1 else 0
                     onChannelContentFocusChange(2, targetColIndex)
