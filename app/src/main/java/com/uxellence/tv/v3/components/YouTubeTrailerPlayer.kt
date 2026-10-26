@@ -174,10 +174,11 @@ fun YouTubeTrailerPlayer(
                         Log.d(TAG, "TextureView (stretch) created for: ${streamUrl?.take(50)}")
                     }
                 },
-                modifier = modifier.background(Color.Transparent),
-                update = { textureView ->
-                    exoPlayer.setVideoTextureView(textureView)
-                }
+                modifier = modifier.background(Color.Transparent)
+                // Bez `update`: fabryka już wiąże TextureView, a key(streamUrl)
+                // odtwarza widok przy zmianie URL. ExoPlayer 2.19.1 nie ma
+                // short-circuitu w setVideoTextureView — każda rekompozycja
+                // tworzyła nowy Surface i przepinała kodek.
             )
         } else {
             AndroidView(
