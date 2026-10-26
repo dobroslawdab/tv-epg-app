@@ -147,6 +147,25 @@ fun DemoLive2Screen(
     var controlIndex by remember { mutableStateOf(0) }
     var isPaused by remember { mutableStateOf(false) }
     var toast by remember { mutableStateOf<String?>(null) }
+
+    // Aktywność w tle → PAUZA playera (wzorzec z v1, DemoLiveScreen). Apka jest
+    // launcherem, więc w back stacku potrafią żyć DWIE aktywności z pełnym UI
+    // (LauncherActivity + EpgActivity) — bez tego zasłonięta instancja grała
+    // dalej: drugi dekoder + I/O karty SD w tle. ON_START wznawia tylko, gdy
+    // użytkownik sam nie zapauzował.
+    val pnLifecycleOwner = androidx.compose.ui.platform.LocalLifecycleOwner.current
+    DisposableEffect(pnLifecycleOwner) {
+        val obs = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            when (event) {
+                androidx.lifecycle.Lifecycle.Event.ON_STOP -> controller.player?.pause()
+                androidx.lifecycle.Lifecycle.Event.ON_START ->
+                    if (!isPaused) controller.player?.play()
+                else -> {}
+            }
+        }
+        pnLifecycleOwner.lifecycle.addObserver(obs)
+        onDispose { pnLifecycleOwner.lifecycle.removeObserver(obs) }
+    }
     // Program, dla którego otwarty jest modal nagrywania (jak v1)
     var recordingFor by remember { mutableStateOf<PnProgram?>(null) }
     var lastInputAt by remember { mutableLongStateOf(System.currentTimeMillis()) }
