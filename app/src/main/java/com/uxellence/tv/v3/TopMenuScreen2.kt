@@ -2126,7 +2126,9 @@ fun TopMenuScreen2(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .haze(hazeState)  // Blur source - content under menu will be blurred
+                // .haze(hazeState) usunięte: żaden wariant z MENU_VARIANTS nie ma
+                // BackgroundType.BLUR (useBlur zawsze false), a Haze nagrywał całą
+                // treść do osobnej warstwy przy każdym rysowaniu
                 .then(
                     if (showPipDialog) {
                         // When dialog open, overlay blocks background keys but lets dialog keys through
@@ -2690,7 +2692,9 @@ internal fun TopMenuBar2(
     LaunchedEffect(Unit) {
         while (true) {
             currentTime = LocalTime.now()
-            delay(1000)
+            // Pasek pokazuje tylko HH:mm — tick do pełnej minuty zamiast
+            // 60 rekompozycji paska menu na minutę
+            delay(60_000L - System.currentTimeMillis() % 60_000L)
         }
     }
 
