@@ -21,6 +21,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.RoundRect
@@ -52,7 +53,8 @@ import androidx.compose.ui.unit.Dp
  * Jak pasek ma się zachować — ZMIERZONE na boxie, to nie jest nasza inwencja:
  *
  *  PLAYING       fokus na kontrolkach lub na pasku → wypełnienie do pozycji,
- *                poświata, bullet i bąbelek z czasem
+ *                bullet; poświata (parametr `glow`) i bąbelek z czasem
+ *                TYLKO przy fokusie na pasku — świadome odejście od boxa
  *  POSITION_ONLY mini-EPG → wypełnienie i poświata zostają (pokazują, gdzie
  *                faktycznie jest odtwarzanie), ale BULLETA I BĄBELKA NIE MA
  *  DOTS_ONLY     karta pokazuje INNY program niż grany (poziom miniaturki /
@@ -67,6 +69,9 @@ enum class PnBarStyle { PLAYING, POSITION_ONLY, DOTS_ONLY }
 
 /** Płynny ruch bulletu WEWNĄTRZ bloku (kroki przewijania). */
 private const val HEAD_ANIM_MS = 250
+
+/** Wejście/zejście poświaty przy zmianie fokusa paska. */
+private const val GLOW_ANIM_MS = 150
 
 /** Przejazd CAŁEJ taśmy przy zmianie programu. */
 private const val TAPE_ANIM_MS = 320
@@ -88,7 +93,10 @@ fun PlayNowSeekBar(
     cursorWallMs: Long?,
     /** Live edge w zegarze ściennym — znacznik LIVE; null = nie pokazuj. */
     liveEdgeWallMs: Long? = null,
-    /** Poświata do live — w mini-EPG tylko na zafokusowanym wierszu (jak v1). */
+    /**
+     * Poświata do live — TYLKO przy fokusie: w playerze gdy fokus stoi na pasku
+     * (strefa SCRUB), w mini-EPG na zafokusowanym wierszu (jak v1).
+     */
     glow: Boolean = true,
     /** Fokus na pasku (strefa SCRUB) — playhead na mint. */
     focused: Boolean,
@@ -163,6 +171,18 @@ private fun PnSeekBarContent(
         animationSpec = tween(HEAD_ANIM_MS),
         label = "playheadX"
     )
+    // Poświata wchodzi/schodzi płynnie razem z fokusem paska
+    val glowAlpha by animateFloatAsState(
+        targetValue = if (glow) PN.GLOW_ALPHA else 0f,
+        animationSpec = tween(GLOW_ANIM_MS),
+        label = "glowAlpha"
+    )
+    // Bąbelek z czasem pod bulletem — też TYLKO przy fokusie na pasku
+    val bubbleAlpha by animateFloatAsState(
+        targetValue = if (focused) 1f else 0f,
+        animationSpec = tween(GLOW_ANIM_MS),
+        label = "bubbleAlpha"
+    )
 
     Box(modifier = Modifier.fillMaxSize()) {
         Canvas(modifier = Modifier.fillMaxSize()) {
@@ -191,10 +211,10 @@ private fun PnSeekBarContent(
                 liveProgress > 1f -> dx(1920f)
                 else -> dx(headXFor(liveProgress))
             }
-            if (fills && glow && glowToX > 0f) {
+            if (fills && glowAlpha > 0f && glowToX > 0f) {
                 drawRect(
                     brush = Brush.verticalGradient(
-                        0f to PN_MINT.copy(alpha = PN.GLOW_ALPHA),
+                        0f to PN_MINT.copy(alpha = glowAlpha),
                         1f to PN_MINT.copy(alpha = 0f),
                         startY = top + h,
                         endY = top + h + dy(PN.GLOW_H.toFloat())
@@ -291,8 +311,9 @@ private fun PnSeekBarContent(
 
         // ── bąbelek z czasem playheada (prostokąt w kolorze podlania na poświacie) ──
         val bubbleTop = trackTopPx + (PN.BUBBLE_TOP - PN.TRACK_TOP)
-        if (style == PnBarStyle.PLAYING) Box(
+        if (style == PnBarStyle.PLAYING && bubbleAlpha > 0f) Box(
             modifier = Modifier
+                .alpha(bubbleAlpha)
                 .offset(x = sx((headX - PN.BUBBLE_W / 2f).toInt()), y = sy(bubbleTop))
                 .width(sx(PN.BUBBLE_W)).height(sy(PN.BUBBLE_H))
                 .background(PN_SCRIM, RoundedCornerShape(sx(3))),

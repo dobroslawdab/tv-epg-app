@@ -47,8 +47,10 @@ import java.io.File
  *
  * Nawigacja (jak na boxie):
  *   OK / GÓRA / DÓŁ  → na czystym obrazie: pokaż nakładkę, fokus na kontrolkach
- *   LEWO/PRAWO       → pas kontrolek: wybór ikony
- *   GÓRA             → pas przewijania (playhead na mint); LEWO/PRAWO przewija
+ *   LEWO/PRAWO       → pas kontrolek: wybór ikony; LEWO z pauzy (pierwsza ikona)
+ *                      wchodzi na pas przewijania
+ *   GÓRA             → pas przewijania (playhead na mint, poświata pod paskiem
+ *                      TYLKO przy fokusie na nim); LEWO/PRAWO przewija
  *                      ±30 s, ZATRZYMUJĄC SIĘ na każdej granicy programu;
  *                      OK zatwierdza przewinięcie (bez OK kanał się nie przestraja)
  *                      i ODSŁANIA taśmę podglądu (nasz dodatek, Play Now jej nie ma)
@@ -516,7 +518,10 @@ fun DemoLive2Screen(
         return when (zone) {
             PnZone.CONTROLS -> when (keyCode) {
                 KeyEvent.KEYCODE_DPAD_LEFT -> {
-                    controlIndex = (controlIndex - 1).coerceAtLeast(0); true
+                    // LEWO z pierwszej ikony (pauza) wchodzi na pasek przewijania —
+                    // samo wejście, bez ruchu kursora (tak jak GÓRA).
+                    if (controlIndex == 0) zone = PnZone.SCRUB else controlIndex--
+                    true
                 }
                 KeyEvent.KEYCODE_DPAD_RIGHT -> {
                     controlIndex = (controlIndex + 1).coerceAtMost(PnControl.values().lastIndex); true

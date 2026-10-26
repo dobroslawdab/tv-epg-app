@@ -182,6 +182,7 @@ fun PlayNowOverlay(
                         PnTiming.CURRENT -> antennaStartWallMs + positionMs
                     },
                     cursorWallMs = null,
+                    glow = false,       // w detalu pasek nie ma fokusa
                     focused = false,
                     style = if (detailTiming == PnTiming.FUTURE) PnBarStyle.DOTS_ONLY
                     else PnBarStyle.POSITION_ONLY,
@@ -224,6 +225,8 @@ fun PlayNowOverlay(
                     },
                     cursorWallMs = cursorMs?.let { antennaStartWallMs + it },
                     liveEdgeWallMs = antennaStartWallMs + liveEdgeMs,
+                    // Poświata TYLKO przy fokusie na pasku — bez fokusa jej nie ma
+                    glow = zone == PnZone.SCRUB,
                     focused = zone == PnZone.SCRUB,
                     // Bullet z godziną należy do POZYCJI ODTWARZANIA/kursora: na
                     // kontrolkach i pasku jest zawsze, a znika dopiero gdy karta
