@@ -4558,7 +4558,11 @@ private fun MojeEmptyStateScreen(
                 if (idx != focusedRow) {
                     val state = rowLazyListStates[idx]
                     if (state != null && state.firstVisibleItemIndex > 0) {
-                        state.animateScrollToItem(index = 0, scrollOffset = 0)
+                        // Animacja tylko dla sąsiadów fokusu (widoczne na ekranie);
+                        // dalsze wiersze natychmiast — animateScrollToItem jest suspend
+                        // i w pętli wykonywało się SEKWENCYJNIE dla wierszy poza ekranem
+                        if (kotlin.math.abs(idx - focusedRow) <= 1) state.animateScrollToItem(index = 0, scrollOffset = 0)
+                        else state.scrollToItem(index = 0, scrollOffset = 0)
                     }
                 }
             }
@@ -5554,7 +5558,11 @@ private fun OdkrywajChannelsScreen(
                 if (rowIndex != focusedRowIndex) {
                     val lazyListState = lazyListStates[rowIndex]
                     if (lazyListState != null && lazyListState.firstVisibleItemIndex > 0) {
-                        lazyListState.animateScrollToItem(index = 0, scrollOffset = 0)
+                        // Animacja tylko dla sąsiadów fokusu (widoczne na ekranie);
+                        // dalsze wiersze natychmiast — animateScrollToItem jest suspend
+                        // i w pętli wykonywało się SEKWENCYJNIE dla wierszy poza ekranem
+                        if (kotlin.math.abs(rowIndex - focusedRowIndex) <= 1) lazyListState.animateScrollToItem(index = 0, scrollOffset = 0)
+                        else lazyListState.scrollToItem(index = 0, scrollOffset = 0)
                     }
                 }
             }
@@ -6423,7 +6431,11 @@ private fun TelewizjaChannelsScreen(
                 if (rowIndex != focusedRowIndex) {
                     val lazyListState = lazyListStates[rowIndex]
                     if (lazyListState != null && lazyListState.firstVisibleItemIndex > 0) {
-                        lazyListState.animateScrollToItem(index = 0, scrollOffset = 0)
+                        // Animacja tylko dla sąsiadów fokusu (widoczne na ekranie);
+                        // dalsze wiersze natychmiast — animateScrollToItem jest suspend
+                        // i w pętli wykonywało się SEKWENCYJNIE dla wierszy poza ekranem
+                        if (kotlin.math.abs(rowIndex - focusedRowIndex) <= 1) lazyListState.animateScrollToItem(index = 0, scrollOffset = 0)
+                        else lazyListState.scrollToItem(index = 0, scrollOffset = 0)
                     }
                 }
             }
@@ -6884,7 +6896,11 @@ private fun MojeChannelsScreen(
                 if (rowIndex != focusedRowIndex) {
                     val lazyListState = lazyListStates[rowIndex]
                     if (lazyListState != null && lazyListState.firstVisibleItemIndex > 0) {
-                        lazyListState.animateScrollToItem(index = 0, scrollOffset = 0)
+                        // Animacja tylko dla sąsiadów fokusu (widoczne na ekranie);
+                        // dalsze wiersze natychmiast — animateScrollToItem jest suspend
+                        // i w pętli wykonywało się SEKWENCYJNIE dla wierszy poza ekranem
+                        if (kotlin.math.abs(rowIndex - focusedRowIndex) <= 1) lazyListState.animateScrollToItem(index = 0, scrollOffset = 0)
+                        else lazyListState.scrollToItem(index = 0, scrollOffset = 0)
                     }
                 }
             }
@@ -7112,7 +7128,11 @@ private fun AplikacjeChannelsScreen(
                 if (rowIndex != focusedRowIndex) {
                     val lazyListState = lazyListStates[rowIndex]
                     if (lazyListState != null && lazyListState.firstVisibleItemIndex > 0) {
-                        lazyListState.animateScrollToItem(index = 0, scrollOffset = 0)
+                        // Animacja tylko dla sąsiadów fokusu (widoczne na ekranie);
+                        // dalsze wiersze natychmiast — animateScrollToItem jest suspend
+                        // i w pętli wykonywało się SEKWENCYJNIE dla wierszy poza ekranem
+                        if (kotlin.math.abs(rowIndex - focusedRowIndex) <= 1) lazyListState.animateScrollToItem(index = 0, scrollOffset = 0)
+                        else lazyListState.scrollToItem(index = 0, scrollOffset = 0)
                     }
                 }
             }
@@ -7303,7 +7323,11 @@ private fun StartChannelsScreen(
                 if (rowIndex != focusedRowIndex) {
                     val lazyListState = lazyListStates[rowIndex]
                     if (lazyListState != null && lazyListState.firstVisibleItemIndex > 0) {
-                        lazyListState.animateScrollToItem(index = 0, scrollOffset = 0)
+                        // Animacja tylko dla sąsiadów fokusu (widoczne na ekranie);
+                        // dalsze wiersze natychmiast — animateScrollToItem jest suspend
+                        // i w pętli wykonywało się SEKWENCYJNIE dla wierszy poza ekranem
+                        if (kotlin.math.abs(rowIndex - focusedRowIndex) <= 1) lazyListState.animateScrollToItem(index = 0, scrollOffset = 0)
+                        else lazyListState.scrollToItem(index = 0, scrollOffset = 0)
                     }
                 }
             }
@@ -7619,7 +7643,9 @@ fun handleStartChannelsNavigation(
                     channels.forEachIndexed { rowIndex, _ ->
                         val lazyListState = lazyListStates[rowIndex]
                         if (lazyListState != null && lazyListState.firstVisibleItemIndex > 0) {
-                            lazyListState.animateScrollToItem(index = 0, scrollOffset = 0)
+                            // Animacja tylko wiersza z fokusem; reszta natychmiast
+                            if (rowIndex == focusedRowIndex) lazyListState.animateScrollToItem(index = 0, scrollOffset = 0)
+                            else lazyListState.scrollToItem(index = 0, scrollOffset = 0)
                         }
                     }
                 }
@@ -10551,7 +10577,9 @@ fun handleMojeChannelsNavigation(
                         channels.forEachIndexed { rowIndex, _ ->
                             lazyListStates[rowIndex]?.let { state ->
                                 if (state.firstVisibleItemIndex > 0) {
-                                    state.animateScrollToItem(index = 0, scrollOffset = 0)
+                                    // Animacja tylko wiersza z fokusem; reszta natychmiast
+                                    if (rowIndex == focusedRowIndex) state.animateScrollToItem(index = 0, scrollOffset = 0)
+                                    else state.scrollToItem(index = 0, scrollOffset = 0)
                                 }
                             }
                         }
@@ -11292,7 +11320,9 @@ fun handleTelewizjaNavigation(
                     channels.forEachIndexed { rowIndex, _ ->
                         val lazyListState = lazyListStates[rowIndex]
                         if (lazyListState != null && lazyListState.firstVisibleItemIndex > 0) {
-                            lazyListState.animateScrollToItem(index = 0, scrollOffset = 0)
+                            // Animacja tylko wiersza z fokusem; reszta natychmiast
+                            if (rowIndex == focusedRowIndex) lazyListState.animateScrollToItem(index = 0, scrollOffset = 0)
+                            else lazyListState.scrollToItem(index = 0, scrollOffset = 0)
                         }
                     }
                 }
@@ -15447,7 +15477,11 @@ private fun VodWithChannels(
                 if (channelRowIndex != focusedRowIndex) {
                     val lazyListState = lazyListStates[channelIndex]
                     if (lazyListState != null && lazyListState.firstVisibleItemIndex > 0) {
-                        lazyListState.animateScrollToItem(index = 0, scrollOffset = 0)
+                        // Animacja tylko dla sąsiadów fokusu (widoczne na ekranie);
+                        // dalsze wiersze natychmiast — animateScrollToItem jest suspend
+                        // i w pętli wykonywało się SEKWENCYJNIE dla wierszy poza ekranem
+                        if (kotlin.math.abs(channelRowIndex - focusedRowIndex) <= 1) lazyListState.animateScrollToItem(index = 0, scrollOffset = 0)
+                        else lazyListState.scrollToItem(index = 0, scrollOffset = 0)
                     }
                 }
             }
@@ -21824,7 +21858,11 @@ private fun WideoChannelsScreen(
                 if (rowIndex != focusedRowIndex) {
                     val lazyListState = lazyListStates[rowIndex]
                     if (lazyListState != null && lazyListState.firstVisibleItemIndex > 0) {
-                        lazyListState.animateScrollToItem(index = 0, scrollOffset = 0)
+                        // Animacja tylko dla sąsiadów fokusu (widoczne na ekranie);
+                        // dalsze wiersze natychmiast — animateScrollToItem jest suspend
+                        // i w pętli wykonywało się SEKWENCYJNIE dla wierszy poza ekranem
+                        if (kotlin.math.abs(rowIndex - focusedRowIndex) <= 1) lazyListState.animateScrollToItem(index = 0, scrollOffset = 0)
+                        else lazyListState.scrollToItem(index = 0, scrollOffset = 0)
                     }
                 }
             }
