@@ -7,6 +7,8 @@ import android.content.IntentFilter
 import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.mutableStateOf
@@ -65,9 +67,23 @@ class EpgActivity : ComponentActivity() {
 
         // Initialize VOD data cache once at startup (avoids repeated I/O)
         VodDataCache.initialize(this)
+        // Wypożyczenia i "Do obejrzenia" — init był tylko w MainActivity, której
+        // nikt nie startuje; wejście z app drawera idzie przez tę aktywność
+        com.uxellence.tv.v3.rental.RentalManager.init(this)
+        com.uxellence.tv.v3.watchlist.WatchlistManager.init(this)
 
         // Initialize ChannelManager with TV channels database
         ChannelManager.initialize(this)
+        // Pre-warm jak w MainActivity (slidery APLIKACJE/ODKRYWAJ, katalog Supabase)
+        lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            com.uxellence.tv.v3.aplikacje.AplikacjeBannerCache.ensureLoaded()
+        }
+        lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            com.uxellence.tv.v3.repository.OdkrywajSliderCache.ensureLoaded()
+        }
+        lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            VodDataCache.initializeFromSupabase(this@EpgActivity)
+        }
 
         // Zlecone nagrania z makiety demo live (flow "Nagrywanie serii") —
         // init tutaj (EpgActivity to realny entry point), żeby MOJE → Nagrania

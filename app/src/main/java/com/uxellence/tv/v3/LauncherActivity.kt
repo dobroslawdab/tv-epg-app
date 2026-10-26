@@ -72,12 +72,29 @@ class LauncherActivity : ComponentActivity() {
 
         // Initialize VOD data cache once at startup (avoids repeated I/O)
         VodDataCache.initialize(this)
+        // Wypożyczenia, "Do obejrzenia" i zlecone nagrania — na boxie wejście idzie
+        // przez TĘ aktywność (HOME), a init był tylko w MainActivity, której box
+        // nigdy nie uruchamia → po restarcie boxa listy były puste.
+        com.uxellence.tv.v3.rental.RentalManager.init(this)
+        com.uxellence.tv.v3.watchlist.WatchlistManager.init(this)
+        com.uxellence.tv.v3.demolive.DemoRecordingScheduler.init(this)
 
         // Initialize ChannelManager with TV channels database
         ChannelManager.initialize(this)
 
         // Initialize ConfigManager - load cached config
         ConfigManager.initialize(this)
+        // Pre-warm jak w MainActivity: slider APLIKACJE/ODKRYWAJ i katalog Supabase
+        // ładują się w tle od startu, zamiast przy pierwszym wejściu na zakładkę
+        lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            com.uxellence.tv.v3.aplikacje.AplikacjeBannerCache.ensureLoaded()
+        }
+        lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            com.uxellence.tv.v3.repository.OdkrywajSliderCache.ensureLoaded()
+        }
+        lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            VodDataCache.initializeFromSupabase(this@LauncherActivity)
+        }
         // Auto-refresh config from Supabase on app startup
         lifecycleScope.launch {
             ConfigManager.refreshConfig(this@LauncherActivity)
