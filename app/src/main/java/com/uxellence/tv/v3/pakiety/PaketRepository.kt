@@ -51,7 +51,12 @@ object PaketRepository {
         "Netflix", "Amazon", "Wideoteka", "Prime"
     )
 
-    fun loadAll(context: Context): List<PaketDom> = try {
+    // Cache w pamięci procesu (wzorzec z RecordingsRepository): loadAll było
+    // wołane na Main przy każdym wejściu na ODKRYWAJ/MOJE/APLIKACJE i przy
+    // każdym getContent MojeContentCache — nowy Json {} + parse 80 KB za każdym razem
+    @Volatile private var cache: List<PaketDom>? = null
+
+    fun loadAll(context: Context): List<PaketDom> = cache ?: try {
         val raw = context.assets.open("pakiety_dom.json")
             .bufferedReader().use { it.readText() }
         // coerceInputValues=true → null in JSON for non-null String fields falls back
@@ -64,6 +69,7 @@ object PaketRepository {
         }
         val parsed = parser.decodeFromString<PaketyDomFile>(raw).items
         android.util.Log.d("PaketRepository", "Loaded ${parsed.size} packages")
+        if (parsed.isNotEmpty()) cache = parsed
         parsed
     } catch (e: Exception) {
         android.util.Log.e("PaketRepository", "Failed to load pakiety_dom.json", e)
