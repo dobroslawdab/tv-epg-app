@@ -29,7 +29,18 @@ class FrameCaptureManager {
         const val THUMB_HEIGHT = 116
         const val MAX_FRAMES = 120  // 10 minutes at 5s intervals
         const val CAPTURE_INTERVAL_MS = 5000L
+
+        // JEDNA ekstrakcja MediaMetadataRetriever naraz w całym procesie.
+        // DemoFilmstripProvider tworzy instancję per materiał (do 15 plików
+        // ~1 GB z karty SD) i startuje wszystkie naraz — równoległe retrievery
+        // konkurowały o tę samą kartę z odtwarzaniem (zacięcia, gubione klatki).
+        private val extractionLock = Any()
     }
+
+    // Ustawiane w release(): pętla ekstrakcji sprawdza flagę i przerywa —
+    // quitSafely() dokańczał bieżący Runnable, czyli CAŁĄ ekstrakcję (minuty
+    // po BACK / zmianie kanału), dokładając bitmapy do wyczyszczonego bufora.
+    @Volatile private var released = false
 
     data class TimestampedFrame(
         val bitmap: Bitmap,
@@ -83,7 +94,6 @@ class FrameCaptureManager {
                         }
                         ringBuffer.addLast(TimestampedFrame(bitmap, positionMs))
                     }
-                    Log.d(TAG, "Frame captured at ${positionMs}ms (buffer: ${ringBuffer.size}/$MAX_FRAMES)")
                 } else {
                     bitmap.recycle()
                     Log.d(TAG, "PixelCopy failed with result: $result")
@@ -238,7 +248,10 @@ class FrameCaptureManager {
                 }
             }
 
+            if (released) return@post
             var retriever: MediaMetadataRetriever? = null
+            synchronized(extractionLock) {
+            if (released) return@post
             try {
                 retriever = MediaMetadataRetriever()
                 if (videoUrl.startsWith("http://") || videoUrl.startsWith("https://")) {
@@ -249,6 +262,7 @@ class FrameCaptureManager {
 
                 val step = durationMs / (count + 1)
                 for (i in 1..count) {
+                    if (released) break
                     val positionMs = step * i
                     val positionUs = positionMs * 1000  // MediaMetadataRetriever uses microseconds
 
@@ -297,7 +311,6 @@ class FrameCaptureManager {
                                 scaled.recycle()
                             }
                         }
-                        Log.d(TAG, "Extracted keyframe at ${positionMs}ms (${i}/$count)")
                     }
                 }
             } catch (e: Exception) {
@@ -305,6 +318,7 @@ class FrameCaptureManager {
             } finally {
                 try { retriever?.release() } catch (_: Exception) {}
             }
+            } // synchronized(extractionLock)
         }
     }
 
@@ -312,6 +326,7 @@ class FrameCaptureManager {
      * Release all resources. Call on disposal.
      */
     fun release() {
+        released = true
         clear()
         handlerThread.quitSafely()
         Log.d(TAG, "FrameCaptureManager released")
