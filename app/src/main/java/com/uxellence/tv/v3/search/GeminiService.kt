@@ -31,7 +31,8 @@ object GeminiService {
         }
         install(Logging) {
             logger = Logger.ANDROID
-            level = LogLevel.INFO
+            // INFO logował pełny URL z `key=<klucz API>` do logcat
+            level = LogLevel.NONE
         }
     }
 

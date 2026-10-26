@@ -1,9 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <accessibility-service
     xmlns:android="http://schemas.android.com/apk/res/android"
-    android:accessibilityEventTypes="typeAllMask"
+    android:accessibilityEventTypes="typeWindowStateChanged"
     android:accessibilityFeedbackType="feedbackGeneric"
     android:accessibilityFlags="flagRequestFilterKeyEvents"
     android:canRetrieveWindowContent="true"
     android:description="@string/accessibility_service_description"
-    android:notificationTimeout="0" />
+    android:notificationTimeout="100" />
+<!-- HOME idzie przez flagRequestFilterKeyEvents + onKeyEvent, więc typy zdarzeń
+     dostępności są zbędne. typeAllMask + timeout 0 dostarczało KAŻDE zdarzenie
+     z całego systemu (scroll, fokus, zmiana tekstu w dowolnej apce) na wątek UI
+     naszego procesu — zawężone do jednego rzadkiego typu. -->

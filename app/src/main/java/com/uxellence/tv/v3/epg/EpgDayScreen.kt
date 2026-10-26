@@ -310,9 +310,6 @@ fun EpgDayScreen(
             android.util.Log.d("EpgDayScreen", "=== MULTI-CHANNEL EPG START ===")
             android.util.Log.d("EpgDayScreen", "Total channels: ${allChannels.size}")
 
-            // Debug: Log all channels in EPG database
-            repository.debugLogChannelIds()
-
             // Load channels with EPG data (skip empty channels)
             val now = Instant.now()
             val rows = mutableListOf<ChannelEpgRow>()
@@ -321,7 +318,6 @@ fun EpgDayScreen(
             for (channel in allChannels) {
                 try {
                     val channelId = channel.epgId ?: channel.id
-                    android.util.Log.d("EpgDayScreen", "Checking channel: ${channel.name} (ID: $channelId)")
 
                     val programsList = repository.getFullDayPrograms(channelId, now)
 
@@ -506,11 +502,9 @@ fun EpgDayScreen(
                 if (index == focusedChannelIndex) {
                     // Focused channel - ANIMATED scroll
                     channelRow.lazyListState.animateScrollToItem(matchingIndex, 0)
-                    android.util.Log.d("EpgDayScreen", "  [ANIMATED] Synced ${channelRow.channel.name} to program index $matchingIndex")
                 } else {
                     // Other channels - INSTANT jump (no animation)
                     channelRow.lazyListState.scrollToItem(matchingIndex, 0)
-                    android.util.Log.d("EpgDayScreen", "  [INSTANT] Synced ${channelRow.channel.name} to program index $matchingIndex")
                 }
             } else {
                 android.util.Log.d("EpgDayScreen", "  No matching program for ${channelRow.channel.name} at $focusedTime")
@@ -547,8 +541,7 @@ fun EpgDayScreen(
                     } else {
                         // Other channels - INSTANT jump (no animation)
                         channelRow.lazyListState.scrollToItem(matchingIndex, 0)
-                        android.util.Log.d("EpgDayScreen", "  [INSTANT] Synced ${channelRow.channel.name} to program index $matchingIndex")
-                    }
+                        }
                 } else {
                     android.util.Log.d("EpgDayScreen", "  No matching program for ${channelRow.channel.name} at $targetTime")
                 }

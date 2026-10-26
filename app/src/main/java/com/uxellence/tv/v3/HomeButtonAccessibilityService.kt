@@ -43,16 +43,7 @@ class HomeButtonAccessibilityService : AccessibilityService() {
      * ale AccessibilityService ma do niego dostęp.
      */
     override fun onKeyEvent(event: KeyEvent?): Boolean {
-        // DEBUG: Log EVERY key event to verify onKeyEvent is being called
-        if (event != null) {
-            val actionName = when (event.action) {
-                KeyEvent.ACTION_DOWN -> "ACTION_DOWN"
-                KeyEvent.ACTION_UP -> "ACTION_UP"
-                else -> "ACTION_${event.action}"
-            }
-            android.util.Log.d("ACCESSIBILITY_DEBUG", "onKeyEvent called - keyCode: ${event.keyCode} (${KeyEvent.keyCodeToString(event.keyCode)}), action: $actionName")
-        }
-
+        // (log każdego klawisza systemowego, down+up, usunięty — logujemy tylko HOME)
         if (event != null && event.action == KeyEvent.ACTION_DOWN) {
             when (event.keyCode) {
                 KeyEvent.KEYCODE_HOME -> {
