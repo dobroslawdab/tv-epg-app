@@ -507,7 +507,6 @@ fun EpgDayScreen(
                     channelRow.lazyListState.scrollToItem(matchingIndex, 0)
                 }
             } else {
-                android.util.Log.d("EpgDayScreen", "  No matching program for ${channelRow.channel.name} at $focusedTime")
             }
         }
     }
@@ -533,17 +532,14 @@ fun EpgDayScreen(
                         // Focused channel - ANIMATED or INSTANT based on parameter
                         if (animateFocused || forceFocusedScroll) {
                             channelRow.lazyListState.animateScrollToItem(matchingIndex, 0)
-                            android.util.Log.d("EpgDayScreen", "  [FOCUSED-ANIMATED] Synced ${channelRow.channel.name} to program index $matchingIndex")
                         } else {
                             channelRow.lazyListState.scrollToItem(matchingIndex, 0)
-                            android.util.Log.d("EpgDayScreen", "  [FOCUSED-INSTANT] Synced ${channelRow.channel.name} to program index $matchingIndex")
                         }
                     } else {
                         // Other channels - INSTANT jump (no animation)
                         channelRow.lazyListState.scrollToItem(matchingIndex, 0)
                         }
                 } else {
-                    android.util.Log.d("EpgDayScreen", "  No matching program for ${channelRow.channel.name} at $targetTime")
                 }
             }
         }

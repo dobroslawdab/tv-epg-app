@@ -224,7 +224,7 @@ row.firstOrNull { !now.isBefore(it.startUtc) && now.isBefore(it.endUtc) }
 ```
 
 ## Resource Files
-- `epg.xml` - EPG data (64.3MB, complete program guide)
+- EPG: zdalny `https://epg.ovh/pltv.gz` → Room (`XmlTvParser.parseUrlWindowForTopChannels`, TTL 6 h); lokalny `epg.xml` usunięty z assets w v5.22.0 (−20 MB APK, 0 referencji w kodzie)
 - `vod_data.csv` - PlayNow serials data (semicolon-separated format)
 - `animacja1.riv` / `untitled.riv` - Rive animations for UI
 - Channel logos: `https://epg.ovh/logo/{channelId}.png`
