@@ -1645,6 +1645,25 @@ w pierwszych ~5 s po starcie ekranu.
 
 ---
 
+## Wydajność: zasady płynności (audyt 2026-10) 🆕
+
+**Status**: ✅ Etap 1 wdrożony w v5.22.0; etapy 2–3 opisane w audycie
+**Pattern Guide**: [`docs/patterns/PERFORMANCE_PATTERNS.md`](docs/patterns/PERFORMANCE_PATTERNS.md)
+**Pełny audyt**: [`docs/AUDYT_WYDAJNOSCI_2026-10-26.md`](docs/AUDYT_WYDAJNOSCI_2026-10-26.md)
+**Data**: 2026-10-26
+
+Dziesięć reguł, z których każda była złamana i kosztowała klatki na boxie: stan scrolla przez
+`derivedStateOf`, animowane przesunięcia przez `Modifier.offset { }`, zapasowy FocusRequester
+przez `rememberFallbackFocusRequester()`, auto-reset wierszy animuje tylko sąsiadów fokusu,
+cache sekcji NIGDY nie zapamiętuje pustego wyniku (klucz z `assetsVersion`), inicjalizacja
+w TRZECH aktywnościach (MainActivity nikt nie startuje), zero logów w gorących ścieżkach,
+usługa dostępności bez `typeAllMask`, ekstrakcja klatek szeregowa i przerywalna, martwe
+duże assety poza APK. Przed „sprzątaniem” któregokolwiek z tych miejsc przeczytaj **Why**
+w pattern-docu. Sekcja 7 audytu („Czego NIE ruszać”) wymienia świadome obejścia, które
+wyglądają na nadmiarowe, a nimi nie są.
+
+---
+
 ## Live Channels: Zdalna konfiguracja + token JWT 🆕
 
 **Status**: ✅ Zaimplementowane, czeka na token JWT od zespołu CDN
