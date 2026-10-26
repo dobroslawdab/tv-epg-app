@@ -167,8 +167,6 @@ class EpgRepository private constructor(context: Context) {
             val duration = Duration.between(program.startUtc, program.endUtc).toMinutes()
             val isFeatureLength = duration > 60
 
-            android.util.Log.d("EpgRepository", "  ${program.title}: hasFilm=$hasFilmCategory, noUnwanted=$noUnwantedCategories, duration=$duration min")
-
             hasFilmCategory && noUnwantedCategories && isFeatureLength
         }
 
@@ -230,8 +228,6 @@ class EpgRepository private constructor(context: Context) {
             // 4. Czas trwania > 20 minut (odcinki seriali)
             val duration = Duration.between(program.startUtc, program.endUtc).toMinutes()
             val isEpisodeLength = duration > 20
-
-            android.util.Log.d("EpgRepository", "  ${program.title}: hasSeries=$hasSeriesCategory, hasEpisode=$hasEpisodeInfo, noUnwanted=$noUnwantedCategories, duration=$duration min")
 
             (hasSeriesCategory || hasEpisodeInfo) && noUnwantedCategories && isEpisodeLength
         }
@@ -509,10 +505,18 @@ class EpgRepository private constructor(context: Context) {
         android.util.Log.d("EpgRepository", "EPG cache cleared")
     }
 
+    // Guard in-flight: TvRoot i ODKRYWAJ wołają startBackgroundRefresh w tej samej
+    // sekwencji startu → bez tego 2× pobranie 7 MB i 2× parsowanie 67 MB XML
+    @Volatile private var refreshJob: Job? = null
+
     // Background refresh - call from Application or Service
     fun startBackgroundRefresh() {
         android.util.Log.d("EpgRepository", "=== startBackgroundRefresh called ===")
-        repositoryScope.launch {
+        if (refreshJob?.isActive == true) {
+            android.util.Log.d("EpgRepository", "Refresh already in flight, skipping")
+            return
+        }
+        refreshJob = repositoryScope.launch {
             try {
                 val expired = isCacheExpired()
                 val empty = isEmpty()
