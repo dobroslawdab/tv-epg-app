@@ -4897,7 +4897,7 @@ private fun MojeEmptyStateChannelRow(
         // `rememberPostFocusedCardPadding` to compensate for the focused card's
         // 1.22x scale (without it, the next card visibly overlaps).
         LazyRow(
-            modifier = Modifier.fillMaxWidth().offset(y = miniaturesYOffset),
+            modifier = Modifier.fillMaxWidth().offset { IntOffset(0, miniaturesYOffset.roundToPx()) },
             state = lazyListState,
             contentPadding = PaddingValues(start = sx(380), end = sx(20)),
             horizontalArrangement = Arrangement.spacedBy(sx(20))
@@ -7408,7 +7408,7 @@ fun StartUnifiedChannelRow(
         LazyRow(
             modifier = Modifier
                 .fillMaxWidth()
-                .offset(y = miniaturesYOffset),
+                .offset { IntOffset(0, miniaturesYOffset.roundToPx()) },
             state = lazyListState,
             contentPadding = PaddingValues(start = sx(380), end = sx(20)),
             horizontalArrangement = Arrangement.spacedBy(sx(20))
@@ -8805,7 +8805,7 @@ private fun NewStartScreenContent(
                 currentRow = currentRow
             )
         } else {
-            Box(modifier = Modifier.offset(y = animatedSliderY)) {
+            Box(modifier = Modifier.offset { IntOffset(0, animatedSliderY.roundToPx()) }) {
                 VodHeroSliderV2(
                     isFocused = currentRow == 1,
                     items = startSliderItems,
@@ -8901,7 +8901,7 @@ private fun StartChannelRowsLayout(
             )
 
             Box(
-                modifier = Modifier.offset(y = channelYOffset)
+                modifier = Modifier.offset { IntOffset(0, channelYOffset.roundToPx()) }
             ) {
                 MojeUnifiedChannelRow(
                     channel = channelName,
@@ -9465,7 +9465,7 @@ fun MojeChannelRowsLayout(
 
             Box(
                 modifier = Modifier
-                    .offset(y = channelYOffset)
+                    .offset { IntOffset(0, channelYOffset.roundToPx()) }
                     .zIndex(0f) // Above background overlay
             ) {
                 MojeUnifiedChannelRow(
@@ -9528,7 +9528,7 @@ fun MojeChannelRowsLayout(
                 alpha = 0.8f,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .offset(y = glowYOffset)
+                    .offset { IntOffset(0, glowYOffset.roundToPx()) }
                     .zIndex(-1f)
             )
 
@@ -9538,7 +9538,7 @@ fun MojeChannelRowsLayout(
                 horizontalArrangement = Arrangement.Center,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .offset(y = textYOffset)
+                    .offset { IntOffset(0, textYOffset.roundToPx()) }
             ) {
                 Text(
                     text = "Naciśnij",
@@ -9847,7 +9847,7 @@ fun MojeUnifiedChannelRow(
         LazyRow(
             modifier = Modifier
                 .fillMaxWidth()
-                .offset(y = miniaturesYOffset),
+                .offset { IntOffset(0, miniaturesYOffset.roundToPx()) },
             state = lazyListState,
             contentPadding = PaddingValues(start = sx(380), end = sx(20)),
             horizontalArrangement = Arrangement.spacedBy(sx(20))
@@ -12091,7 +12091,7 @@ fun AplikacjeChannelRowsLayout(
             )
 
             Box(
-                modifier = Modifier.offset(y = channelYOffset)
+                modifier = Modifier.offset { IntOffset(0, channelYOffset.roundToPx()) }
             ) {
                 if (channelName == "__SLIDER__") {
                     // Phantom row z hero sliderem (variant 1: Aplikacje na top, slider w środku)
@@ -12186,7 +12186,7 @@ fun AplikacjeUnifiedChannelRow(
         LazyRow(
             modifier = Modifier
                 .fillMaxWidth()
-                .offset(y = miniaturesYOffset),
+                .offset { IntOffset(0, miniaturesYOffset.roundToPx()) },
             state = lazyListState,
             contentPadding = PaddingValues(
                 // Compact (v1, kategoria 170×170): karty zaczynają tuż obok kategorii (80 padding + 170 ikona = 250).
@@ -12291,7 +12291,7 @@ fun AplikacjeUnifiedChannelRow(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .offset(y = miniaturesYOffset)
+                    .offset { IntOffset(0, miniaturesYOffset.roundToPx()) }
                     .padding(start = sx(100)),
                 horizontalArrangement = Arrangement.spacedBy(sx(20))
             ) {
@@ -12507,7 +12507,7 @@ fun OdkrywajChannelRowsLayout(
             )
 
             Box(
-                modifier = Modifier.offset(y = channelYOffset)
+                modifier = Modifier.offset { IntOffset(0, channelYOffset.roundToPx()) }
             ) {
                 OdkrywajUnifiedChannelRow(
                     channel = channelName,
@@ -12604,7 +12604,7 @@ fun OdkrywajChannelRowsLayout(
                 alpha = 0.8f,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .offset(y = glowYOffset)
+                    .offset { IntOffset(0, glowYOffset.roundToPx()) }
                     .zIndex(-1f)  // Behind channel content
             )
 
@@ -12614,7 +12614,7 @@ fun OdkrywajChannelRowsLayout(
                 horizontalArrangement = Arrangement.Center,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .offset(y = textYOffset)
+                    .offset { IntOffset(0, textYOffset.roundToPx()) }
             ) {
                 Text(
                     text = "Naciśnij",
@@ -12782,7 +12782,7 @@ fun OdkrywajUnifiedChannelRow(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .offset(y = miniaturesYOffset)
+                        .offset { IntOffset(0, miniaturesYOffset.roundToPx()) }
                         .padding(start = sx(120)),
                     horizontalArrangement = Arrangement.spacedBy(sx(20))
                 ) {
@@ -13081,7 +13081,7 @@ fun OdkrywajUnifiedChannelRow(
                 LazyRow(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .offset(y = miniaturesYOffset),
+                        .offset { IntOffset(0, miniaturesYOffset.roundToPx()) },
                     state = lazyListState,
                     contentPadding = PaddingValues(start = sx(380), end = sx(20)),
                     horizontalArrangement = Arrangement.spacedBy(sx(20))
@@ -13121,7 +13121,7 @@ fun OdkrywajUnifiedChannelRow(
                 LazyRow(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .offset(y = miniaturesYOffset),
+                        .offset { IntOffset(0, miniaturesYOffset.roundToPx()) },
                     state = lazyListState,
                     contentPadding = PaddingValues(start = sx(380), end = sx(20)),
                     horizontalArrangement = Arrangement.spacedBy(sx(20))
@@ -13197,7 +13197,7 @@ fun OdkrywajUnifiedChannelRow(
 
                     Box(
                         modifier = Modifier
-                            .offset(x = sx(380), y = miniaturesYOffset)
+                            .offset { IntOffset(sx(380).roundToPx(), miniaturesYOffset.roundToPx()) }
                             .width(sx(368))
                             .height(sy(208))
                             .clip(RoundedCornerShape(sx(12)))
@@ -13224,7 +13224,7 @@ fun OdkrywajUnifiedChannelRow(
                     LazyRow(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .offset(y = miniaturesYOffset),
+                            .offset { IntOffset(0, miniaturesYOffset.roundToPx()) },
                         state = lazyListState,
                         contentPadding = PaddingValues(start = sx(380), end = sx(20)),
                         horizontalArrangement = Arrangement.spacedBy(sx(20))
@@ -13468,7 +13468,7 @@ fun TelewizjaChannelRowsLayout(
             )
 
             Box(
-                modifier = Modifier.offset(y = channelYOffset)
+                modifier = Modifier.offset { IntOffset(0, channelYOffset.roundToPx()) }
             ) {
                 TelewizjaUnifiedChannelRow(
                     channel = channelName,
@@ -13541,7 +13541,7 @@ fun TelewizjaChannelRowsLayout(
                 alpha = 0.8f,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .offset(y = glowYOffset)
+                    .offset { IntOffset(0, glowYOffset.roundToPx()) }
                     .zIndex(-1f)
             )
 
@@ -13551,7 +13551,7 @@ fun TelewizjaChannelRowsLayout(
                 horizontalArrangement = Arrangement.Center,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .offset(y = textYOffset)
+                    .offset { IntOffset(0, textYOffset.roundToPx()) }
             ) {
                 Text(
                     text = "Naciśnij",
@@ -13821,7 +13821,7 @@ fun TelewizjaUnifiedChannelRow(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .offset(y = miniaturesYOffset)
+                        .offset { IntOffset(0, miniaturesYOffset.roundToPx()) }
                         .padding(start = sx(120)),
                     horizontalArrangement = Arrangement.spacedBy(sx(20))
                 ) {
@@ -14038,7 +14038,7 @@ fun TelewizjaUnifiedChannelRow(
                 LazyRow(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .offset(y = miniaturesYOffset),
+                        .offset { IntOffset(0, miniaturesYOffset.roundToPx()) },
                     state = lazyListState,
                     contentPadding = PaddingValues(start = sx(380), end = sx(20)),
                     horizontalArrangement = Arrangement.spacedBy(sx(12))  // Tighter spacing like app-icons
@@ -14197,7 +14197,7 @@ fun TelewizjaUnifiedChannelRow(
                 LazyRow(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .offset(y = miniaturesYOffset),
+                        .offset { IntOffset(0, miniaturesYOffset.roundToPx()) },
                     state = lazyListState,
                     contentPadding = PaddingValues(start = sx(380), end = sx(20)),
                     horizontalArrangement = Arrangement.spacedBy(sx(20))
@@ -14237,7 +14237,7 @@ fun TelewizjaUnifiedChannelRow(
                 LazyRow(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .offset(y = miniaturesYOffset),
+                        .offset { IntOffset(0, miniaturesYOffset.roundToPx()) },
                     state = lazyListState,
                     contentPadding = PaddingValues(start = sx(380), end = sx(20)),
                     horizontalArrangement = Arrangement.spacedBy(sx(20))
@@ -14312,7 +14312,7 @@ fun TelewizjaUnifiedChannelRow(
 
                     Box(
                         modifier = Modifier
-                            .offset(x = sx(380), y = miniaturesYOffset)
+                            .offset { IntOffset(sx(380).roundToPx(), miniaturesYOffset.roundToPx()) }
                             .width(sx(368))
                             .height(sy(208))
                             .clip(RoundedCornerShape(sx(12)))
@@ -14339,7 +14339,7 @@ fun TelewizjaUnifiedChannelRow(
                     LazyRow(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .offset(y = miniaturesYOffset),
+                            .offset { IntOffset(0, miniaturesYOffset.roundToPx()) },
                         state = lazyListState,
                         contentPadding = PaddingValues(start = sx(380), end = sx(20)),
                         horizontalArrangement = Arrangement.spacedBy(sx(20))
@@ -15830,7 +15830,7 @@ private fun VodLayoutWithSlider(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .offset(y = sliderYOffset)
+                .offset { IntOffset(0, sliderYOffset.roundToPx()) }
                 .zIndex(1f)
         ) {
             // KINO_PLAY: Always use V4 slider with 2 focusable buttons (Wypożycz + Więcej info)
@@ -18497,7 +18497,7 @@ private fun VodChannelRows(
             )
 
             Box(
-                modifier = Modifier.offset(y = channelYOffset)
+                modifier = Modifier.offset { IntOffset(0, channelYOffset.roundToPx()) }
             ) {
                 when (channelName) {
                     "Wszystkie" -> {
@@ -18583,7 +18583,7 @@ private fun VodChannelRows(
                 alpha = 0.8f,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .offset(y = glowYOffset)
+                    .offset { IntOffset(0, glowYOffset.roundToPx()) }
                     .zIndex(-1f)
             )
 
@@ -18593,7 +18593,7 @@ private fun VodChannelRows(
                 horizontalArrangement = Arrangement.Center,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .offset(y = textYOffset)
+                    .offset { IntOffset(0, textYOffset.roundToPx()) }
             ) {
                 Text(
                     text = "Naciśnij",
@@ -18663,7 +18663,7 @@ private fun VodUnifiedChannelRow(
         LazyRow(
             modifier = Modifier
                 .fillMaxWidth()
-                .offset(y = miniaturesYOffset), // Animacja 350ms - sync z channel offset
+                .offset { IntOffset(0, miniaturesYOffset.roundToPx()) }, // Animacja 350ms - sync z channel offset
             state = lazyListState,
             contentPadding = PaddingValues(
                 start = sx(380),
@@ -22283,7 +22283,7 @@ fun WideoChannelRowsLayout(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .offset(y = animatedSliderY)
+                .offset { IntOffset(0, animatedSliderY.roundToPx()) }
         ) {
             // WIDEO: Always use V2 slider with bullets (no Key.Nine cycling)
             // Bullets hidden when focused on channels below slider (row 2+)
@@ -22314,7 +22314,7 @@ fun WideoChannelRowsLayout(
                 label = "wideo_channel_y_offset_$rowIndex"
             )
 
-            Box(modifier = Modifier.offset(y = channelYOffsetAnimated)) {
+            Box(modifier = Modifier.offset { IntOffset(0, channelYOffsetAnimated.roundToPx()) }) {
                 WideoUnifiedChannelRow(
                     channel = channelName,
                     rowIndex = rowIndex,
@@ -22370,7 +22370,7 @@ fun WideoChannelRowsLayout(
                 alpha = 0.8f,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .offset(y = glowYOffset)
+                    .offset { IntOffset(0, glowYOffset.roundToPx()) }
                     .zIndex(-1f)
             )
 
@@ -22380,7 +22380,7 @@ fun WideoChannelRowsLayout(
                 horizontalArrangement = Arrangement.Center,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .offset(y = textYOffset)
+                    .offset { IntOffset(0, textYOffset.roundToPx()) }
             ) {
                 Text(
                     text = "Naciśnij",
@@ -22489,7 +22489,7 @@ fun WideoUnifiedChannelRow(
             LazyRow(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .offset(y = miniaturesYOffset),
+                    .offset { IntOffset(0, miniaturesYOffset.roundToPx()) },
                 state = lazyListState,
                 contentPadding = PaddingValues(start = sx(380), end = sx(20)),
                 horizontalArrangement = Arrangement.spacedBy(sx(20))
@@ -22548,7 +22548,7 @@ fun WideoUnifiedChannelRow(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(sy(80))                                       // chip height per Figma
-                    .offset(y = miniaturesYOffset),
+                    .offset { IntOffset(0, miniaturesYOffset.roundToPx()) },
                 contentPadding = PaddingValues(start = sx(80), end = sx(20)),
                 horizontalArrangement = Arrangement.spacedBy(sx(24)),     // 24px gap (same as KINO_PLAY)
                 verticalAlignment = Alignment.CenterVertically
@@ -23197,7 +23197,7 @@ private fun AplikacjeWithHeroScreen(
         .fillMaxSize()
         .background(Color(0xFF281443))
     ) {
-        Box(modifier = Modifier.offset(y = channelsOffsetY)) {
+        Box(modifier = Modifier.offset { IntOffset(0, channelsOffsetY.roundToPx()) }) {
             AplikacjeChannelsScreen(
                 onReturnToMenu = {
                     if (heroEnabled) heroFocused = true
@@ -23216,7 +23216,7 @@ private fun AplikacjeWithHeroScreen(
 
         // Overlay slider tylko w wariancie 0 (w wariancie 1 slider jest wewnątrz channels list jako "__SLIDER__")
         if (heroEnabled && appBanners.isNotEmpty()) {
-            Box(modifier = Modifier.offset(y = sliderOffsetY)) {
+            Box(modifier = Modifier.offset { IntOffset(0, sliderOffsetY.roundToPx()) }) {
                 VodHeroSliderV2(
                     isFocused = heroFocused && globalFocusState.value.currentRow > 0,
                     items = appBanners,
