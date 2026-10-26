@@ -138,7 +138,10 @@ object MojeContentCache {
                 else -> vodContentList.shuffled().take(10) // Oglądaj dalej, Moje nagrania, Do obejrzenia
             }
         } else {
-            emptyList()
+            // Assety jeszcze się parsują na IO — NIE zapamiętuj pustej listy,
+            // bo zostałaby na cały proces (puste wiersze MOJE do restartu).
+            // Ekran przeliczy gridContent po bumpie VodDataCache.assetsVersion.
+            return emptyList()
         }
 
         // Cache and return

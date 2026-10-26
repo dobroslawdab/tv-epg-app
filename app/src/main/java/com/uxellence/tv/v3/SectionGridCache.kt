@@ -15,10 +15,20 @@ import com.uxellence.tv.v3.version001.VodContent
 object SectionGridCache {
     private val cache = mutableMapOf<String, Map<String, List<VodContent>>>()
 
+    /**
+     * @param cacheResult false → policz, ale NIE zapamiętuj (np. gdy dane
+     *   źródłowe jeszcze się ładują i wynik byłby pusty na cały proces)
+     */
     fun getOrCompute(
         key: String,
+        cacheResult: Boolean = true,
         compute: () -> Map<String, List<VodContent>>
-    ): Map<String, List<VodContent>> = cache.getOrPut(key, compute)
+    ): Map<String, List<VodContent>> {
+        cache[key]?.let { return it }
+        val value = compute()
+        if (cacheResult) cache[key] = value
+        return value
+    }
 
     fun invalidate(key: String) {
         cache.remove(key)

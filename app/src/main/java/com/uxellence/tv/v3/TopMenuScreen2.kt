@@ -6791,7 +6791,10 @@ private fun MojeChannelsScreen(
     // "Wypożyczone" and "Do obejrzenia" refresh when user adds/removes items.
     val rentalsSnapshot = com.uxellence.tv.v3.rental.RentalManager.rentals.value
     val watchlistSnapshot = com.uxellence.tv.v3.watchlist.WatchlistManager.items.value
-    val gridContent = remember(isNagraniaExpanded, nagraniaVariant, rentalsSnapshot, watchlistSnapshot) {
+    // assetsVersion: vod_data/kino_play parsują się na IO — gdy MOJE zmontuje się
+    // wcześniej, lista jest pusta i bez tego klucza zostałaby pusta do restartu
+    val assetsVersion by VodDataCache.assetsVersion
+    val gridContent = remember(isNagraniaExpanded, nagraniaVariant, rentalsSnapshot, watchlistSnapshot, assetsVersion) {
         MojeContentCache.getContent(channels, context)
     }
 
@@ -15151,12 +15154,12 @@ private fun VodWithChannels(
     // again — if still fresh, it returns early without re-running the 50-100ms
     // classification loop.
     val gridContent by produceState<Map<String, List<VodContent>>>(
-        initialValue = KinoPlayGridCache.get(supabaseInitialized, rentalsSnapshot) ?: emptyMap(),
+        initialValue = KinoPlayGridCache.get(supabaseInitialized, rentalsSnapshot, assetsVersion) ?: emptyMap(),
         supabaseInitialized,
         assetsVersion,
         rentalsSnapshot
     ) {
-        val cached = KinoPlayGridCache.get(supabaseInitialized, rentalsSnapshot)
+        val cached = KinoPlayGridCache.get(supabaseInitialized, rentalsSnapshot, assetsVersion)
         if (cached != null) {
             value = cached
             return@produceState
@@ -15239,7 +15242,7 @@ private fun VodWithChannels(
         }
         // Persist the freshly-built map so the next mount finds it cached.
         if (value.isNotEmpty()) {
-            KinoPlayGridCache.put(supabaseInitialized, rentalsSnapshot, value)
+            KinoPlayGridCache.put(supabaseInitialized, rentalsSnapshot, assetsVersion, value)
         }
     }
 
@@ -21743,8 +21746,14 @@ private fun WideoChannelsScreen(
     // not on every mount. The hero slider items (`wideoSliderItems` in
     // WideoChannelRowsLayout) remain on a separate `remember` block that
     // re-shuffles each mount — preserves the random slider order the user wants.
-    val gridContent = remember(filmyFabularne) {
-        SectionGridCache.getOrCompute("WIDEO_gridContent") {
+    // assetsVersion + cacheResult: gdy assety jeszcze się parsują, mapa z pustymi
+    // listami nie może trafić do cache na cały proces (puste wiersze WIDEO)
+    val assetsVersion by VodDataCache.assetsVersion
+    val gridContent = remember(filmyFabularne, assetsVersion) {
+        SectionGridCache.getOrCompute(
+            "WIDEO_gridContent",
+            cacheResult = VodDataCache.getVodContentList().isNotEmpty()
+        ) {
             val vodContentList = VodDataCache.getVodContentList()
             val kinoPlayMovies = VodDataCache.getKinoPlayMovies()
 
