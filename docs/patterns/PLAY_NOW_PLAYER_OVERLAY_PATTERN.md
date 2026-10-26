@@ -380,6 +380,15 @@ Poświata oznacza „materiał dostępny do live edge", więc przy przewijaniu *
 w miejscu** — rusza się tylko playhead i wypełnienie toru. Ta sama zasada jest
 w `demolive` V4 (zapisana tam jako uwaga z 2026-08-26).
 
+### Poświata i bąbelek TYLKO przy fokusie na pasku (od v5.21.0)
+
+Świadome odejście od boxa: w playerze poświata (`glow`) i bąbelek z czasem
+pokazują się wyłącznie, gdy fokus stoi na pasku (strefa `SCRUB`). Na pasie
+kontrolek pasek ma samo wypełnienie i bullet, w detalu programu `glow = false`.
+Oba wchodzą i schodzą animacją 150 ms (`glowAlpha`, `bubbleAlpha` w
+`PlayNowSeekBar.kt`), więc zmiana strefy nie „mruga". W mini-EPG bez zmian:
+poświata tylko na zafokusowanym wierszu (jak v1).
+
 Zmierzone przy przewinięciu wstecz: wypełnienie i playhead na x≈666, poświata do
 x≈714, kreska LIVE na x≈716 — poświata kończy się na znaczniku, nie na kropce.
 
@@ -427,7 +436,8 @@ Kolumny rzędu: szyna (`MOJE` / numer / logo) → okładka + opis bieżącego pr
 OK/GÓRA/DÓŁ  → na CZYSTYM obrazie wszystkie trzy robią to samo: nakładka,
                fokus na pasie kontrolek (do paska i mini-EPG wchodzi się
                dopiero Z nakładki)
-LEWO/PRAWO   → na czystym obrazie: od razu przewijanie; w nakładce: wybór ikony
+LEWO/PRAWO   → na czystym obrazie: od razu przewijanie; w nakładce: wybór ikony;
+               LEWO z PIERWSZEJ ikony (pauza) wchodzi na SCRUB bez ruchu kursora
 GÓRA         → SCRUB (playhead na mint); LEWO/PRAWO przewija ±30 s
                i odsłania taśmę podglądu
 GÓRA z paska → CARD: ramka mint na miniaturce; LEWO/PRAWO chodzi po ramówce,
