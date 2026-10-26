@@ -7512,9 +7512,6 @@ fun StartUnifiedChannelRow(
             val categoryIsFocused = rowIndex == focusedRowIndex && focusedColIndex == -1
             val categoryFocusRequester = channelFocusRequesters[Pair(rowIndex, -1)]
             
-            if (rowIndex < 3) { // Debug only for first 3 channels
-                Log.d("START_DEBUG", "Channel '$channel' (row $rowIndex) - categoryIsFocused: $categoryIsFocused, focusRequester available: ${categoryFocusRequester != null}")
-            }
             
             CategoryIcon(
                 text = channel,
@@ -10081,10 +10078,6 @@ fun MojeUnifiedChannelRow(
                 "Moja lista kanałów"  // App-icons channel - text-only like TELEWIZJA
             )
 
-            if (rowIndex < 3) { // Debug only for first 3 channels
-                Log.d("MOJE_DEBUG", "Channel '$channel' (row $rowIndex) - categoryIsFocused: $categoryIsFocused, focusRequester available: ${categoryFocusRequester != null}")
-            }
-
             CategoryIcon(
                 text = channel,
                 isFocused = categoryIsFocused,
@@ -11253,8 +11246,8 @@ fun handleTelewizjaNavigation(
     appIconsData: Map<String, List<TvChannel>> = emptyMap(),
     onReturnToMenu: () -> Unit
 ): Boolean {
-    android.util.Log.d("TELEWIZJA_NAV", "handleTelewizjaNavigation: key=${event.key}, focusedRow=$focusedRowIndex, focusedCol=$focusedColIndex")
     if (event.nativeKeyEvent.action != android.view.KeyEvent.ACTION_DOWN) return false
+    android.util.Log.d("TELEWIZJA_NAV", "handleTelewizjaNavigation: key=${event.key}, focusedRow=$focusedRowIndex, focusedCol=$focusedColIndex")
 
     when (event.key) {
         Key.DirectionUp -> {
@@ -13383,7 +13376,6 @@ fun OdkrywajUnifiedChannelRow(
                     onClick = { },
                     onFocused = { isFocused ->
                         if (isFocused) {
-                            Log.d("ODKRYWAJ_DEBUG", "CategoryIcon '$channel' (row $rowIndex) gained focus")
                             onChannelContentFocusChange(rowIndex, -1)
                         }
                     },
@@ -14609,7 +14601,6 @@ fun TelewizjaUnifiedChannelRow(
                     },
                     onFocused = { isFocused ->
                         if (isFocused) {
-                            Log.d("TELEWIZJA_DEBUG", "CategoryIcon '$channel' (row $rowIndex) gained focus")
                             onChannelContentFocusChange(rowIndex, -1)
                         }
                     },
@@ -15573,7 +15564,6 @@ private fun VodWithChannels(
             gridContent = gridContent,
             channelFocusRequesters = channelFocusRequesters,
             onChannelContentFocusChange = { row, col ->
-                Log.d("VOD_DEBUG", "Focus changed to row $row, col $col")
                 focusedRowIndex = row
                 focusedColIndex = col
             },
@@ -18842,7 +18832,6 @@ private fun VodUnifiedChannelRow(
                 },
                 onFocused = { isFocused ->
                     if (isFocused) {
-                        Log.d("VOD_DEBUG", "CategoryIcon '$channel' (row $actualRowIndex) gained focus")
                         onChannelContentFocusChange(actualRowIndex, -1)
                     }
                 },
