@@ -21,8 +21,8 @@ import androidx.compose.runtime.mutableStateOf
 object DemoPlayerPrefs {
     private const val PREFS = "demo_player_prefs"
     private const val KEY_FIGMA_BUTTONS = "use_figma_buttons"
-    private const val KEY_HINT_BUBBLE = "long_press_hint_bubble"
-    private const val KEY_HINT_ENABLED = "long_press_hint_enabled"
+    private const val KEY_HINT_BUBBLE = "long_press_hint_bubble_v2"  // v2: nowe klucze → nowe domyślne (2026-12-10)
+    private const val KEY_HINT_ENABLED = "long_press_hint_enabled_v2"
     private const val KEY_PLAYER_VERSION = "player_version"
     private const val KEY_SEEKBAR_VERSION = "seekbar_version"
 
@@ -48,10 +48,11 @@ object DemoPlayerPrefs {
     // Podpowiedź long-press na miniaturkach (Kino Play):
     //  - false = v1: ciemny toast-pigułka pod kaflem (Figma 4100-1747)
     //  - true  = v2: biały dymek z karetką i badge OK
-    val longPressHintBubble = mutableStateOf(false)
+    val longPressHintBubble = mutableStateOf(true)
     // Czy podpowiedź long-press w ogóle się pokazuje (dev modal "0", 3 stany:
-    // Wyłączona → Toast v1 → Dymek v2). DOMYŚLNIE WYŁĄCZONA (decyzja 2026-08-04).
-    val longPressHintEnabled = mutableStateOf(false)
+    // Wyłączona → Toast v1 → Dymek v2). Od 2026-12-10 DOMYŚLNIE WŁĄCZONA (dymek) z cappingiem
+    // wg zasad (components/LongPressHint.kt); wcześniej domyślnie wyłączona (decyzja 2026-08-04).
+    val longPressHintEnabled = mutableStateOf(true)
     private var loaded = false
 
     /** Wczytaj zapamiętany stan (idempotentne — robi to tylko raz na proces). */
@@ -60,8 +61,8 @@ object DemoPlayerPrefs {
         val prefs = context.applicationContext
             .getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         useFigmaButtons.value = prefs.getBoolean(KEY_FIGMA_BUTTONS, true)
-        longPressHintBubble.value = prefs.getBoolean(KEY_HINT_BUBBLE, false)
-        longPressHintEnabled.value = prefs.getBoolean(KEY_HINT_ENABLED, false)
+        longPressHintBubble.value = prefs.getBoolean(KEY_HINT_BUBBLE, true)
+        longPressHintEnabled.value = prefs.getBoolean(KEY_HINT_ENABLED, true)
         playerVersion.value = prefs.getInt(KEY_PLAYER_VERSION, 1)
         seekBarVersion.value = prefs.getInt(KEY_SEEKBAR_VERSION, 1)
         loaded = true
@@ -93,7 +94,7 @@ object DemoPlayerPrefs {
     fun longPressHintLabel(): String = when {
         !longPressHintEnabled.value -> "Wyłączona"
         !longPressHintBubble.value -> "v1: toast (Figma 4100-1747)"
-        else -> "v2: dymek pod miniaturą"
+        else -> "v2: dymek przy kaflu (domyślny)"
     }
 
     /** Cykl wersji playera 1→2→3→4→1 (dev menu "0" na playerze demo). */

@@ -79,7 +79,18 @@ fun ThumbnailContextMenu(
     // BACK zamyka menu (a NIE wychodzi z apki). BackHandler przechwytuje wstecz przez
     // OnBackPressedDispatcher — działa niezależnie od tego, czy fokus jest na menu i czy
     // onKeyEvent złapie BACK (na części urządzeń BACK idzie wprost do onBackPressed).
-    BackHandler(enabled = true) { onDismiss() }
+    // Licznik użyć dla podpowiedzi long-press (LongPressHint): otwarcie = użycie, chyba że
+    // menu zamknięto Wstecz w ciągu hint_menu_quick_close_ms (1 s) od otwarcia.
+    var closedByBack by remember { mutableStateOf(false) }
+    DisposableEffect(Unit) {
+        LongPressHint.onMenuOpened()
+        onDispose { LongPressHint.onMenuClosed(byBack = closedByBack) }
+    }
+    val dismissByBack = {
+        closedByBack = true
+        onDismiss()
+    }
+    BackHandler(enabled = true) { dismissByBack() }
 
     Box(
         modifier = Modifier
@@ -119,7 +130,7 @@ fun ThumbnailContextMenu(
                         true
                     }
                     Key.Back, Key.Escape -> {
-                        onDismiss()
+                        dismissByBack()
                         true
                     }
                     else -> true  // połknij wszystko inne — nic nie idzie do gridu

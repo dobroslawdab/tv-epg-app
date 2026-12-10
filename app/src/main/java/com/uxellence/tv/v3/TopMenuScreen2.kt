@@ -2464,6 +2464,10 @@ fun TopMenuScreen2(
             )
         }
 
+        // Podpowiedź long-press (dymek/toast) — jedna warstwa nad wszystkimi sekcjami;
+        // pozycję zgłasza ekran z fokusem (LongPressHintTarget), zasady w LongPressHint
+        com.uxellence.tv.v3.components.LongPressHintOverlay(sx = ::sx, sy = ::sy)
+
         // Dev modal (otwierany Key.Zero) — przełączniki trybów / wariantów
         if (showDevModal) {
             DevTogglesModal(
@@ -2569,9 +2573,25 @@ private fun DevTogglesModal(
             }
         ),
         Triple(
-            "Hint long-press (Kino Play)",
+            "Podpowiedź long-press",
             com.uxellence.tv.v3.demolive.DemoPlayerPrefs.longPressHintLabel(),
             { com.uxellence.tv.v3.demolive.DemoPlayerPrefs.cycleLongPressHint(ctx) }
+        ),
+        // Capping podpowiedzi (LongPressHint): podgląd liczników + reset / przesunięcie zegara
+        Triple(
+            "Podpowiedź: wyzeruj liczniki",
+            com.uxellence.tv.v3.components.LongPressHint.debugLabel(),
+            { com.uxellence.tv.v3.components.LongPressHint.devReset() }
+        ),
+        Triple(
+            "Podpowiedź: zegar +1 dzień",
+            "nowa sesja + następny dzień",
+            { com.uxellence.tv.v3.components.LongPressHint.devAddDays(1) }
+        ),
+        Triple(
+            "Podpowiedź: zegar +30 dni",
+            "test przypomnienia",
+            { com.uxellence.tv.v3.components.LongPressHint.devAddDays(30) }
         )
     )
     var selectedIndex by remember { mutableStateOf(0) }
@@ -14017,6 +14037,18 @@ fun TelewizjaUnifiedChannelRow(
                             val tvChannel = tvChannelLogos[colIndex]
                             // ✅ Direct focus check: item is focused when its indices match
                             val isItemFocused = rowIndex == focusedRowIndex && colIndex == focusedColIndex
+                            // Podpowiedź long-press (LongPressHint) — w miejscu menu kanału (TelewizjaChannelRowsLayout)
+                            if (isItemFocused) com.uxellence.tv.v3.components.LongPressHintTarget(
+                                key = "tv:ch:$rowIndex:$colIndex:${tvChannel.name}",
+                                tab = "TELEWIZJA",  // sectionId tu = nazwa wiersza
+                                firstInRow = colIndex == 0,
+                                placement = com.uxellence.tv.v3.components.LongPressHint.Placement(
+                                    anchorX = sx(380 + 104 - 176),
+                                    anchorTopY = sy(TELEWIZJA_FIXED_FOCUS_Y + 208 + 60),
+                                    caretCenterX = sx(176),
+                                    width = sx(352)
+                                )
+                            )
                             // ⭐ Each item gets its own FocusRequester (from map or new) - like APLIKACJE
                             val focusRequester = channelFocusRequesters[Pair(rowIndex, colIndex)] ?: rememberFallbackFocusRequester()
 
@@ -14378,6 +14410,18 @@ fun TelewizjaUnifiedChannelRow(
                             val isItemFocused = rowIndex == focusedRowIndex &&
                                     colIndex == effectiveFocusIndex &&
                                     focusedColIndex == 0
+                            // Podpowiedź long-press — menu programów tylko w „Popularne teraz”
+                            if (isItemFocused && channel == "Popularne teraz") com.uxellence.tv.v3.components.LongPressHintTarget(
+                                key = "tv:prog:$rowIndex:$colIndex:${vodContent.title}",
+                                tab = "TELEWIZJA",  // sectionId tu = nazwa wiersza
+                                firstInRow = colIndex == 0,
+                                placement = com.uxellence.tv.v3.components.LongPressHint.Placement(
+                                    anchorX = sx(380 + 184 - 176),
+                                    anchorTopY = sy(TELEWIZJA_FIXED_FOCUS_Y + 290 + 207 + 12),
+                                    caretCenterX = sx(176),
+                                    width = sx(352)
+                                )
+                            )
                             // Focus window — patrz collection-slider (FR na widocznej karcie)
                             val focusRequester = if (colIndex == effectiveFocusIndex) {
                                 channelFocusRequesters[Pair(rowIndex, 0)] ?: rememberFallbackFocusRequester()
@@ -15370,7 +15414,6 @@ private fun VodWithChannels(
     // Podpowiedź long-press: pokazywana gdy fokus staje na PIERWSZEJ miniaturce
     // wiersza (badania: v1 toast Figma 4100-1747 vs v2 dymek — dev modal "0");
     // auto-hide po 4 s, znika przy otwarciu menu / zejściu z pierwszego kafla
-    var hintVisibleRow by remember { mutableStateOf(-1) }
 
     // Item wskazywany WIZUALNIE w fokusowanym wierszu (fixed-focus model:
     // firstVisibleItemIndex + focusedColIndex) — ta sama logika co gałąź Enter
@@ -15618,104 +15661,27 @@ private fun VodWithChannels(
             sliderRowIndex = sliderRowIndex
         )
 
-        // ===== PODPOWIEDŹ LONG-PRESS (pierwsza miniaturka wiersza) =====
+        // ===== PODPOWIEDŹ LONG-PRESS (capping: components/LongPressHint.kt) =====
+        // Zgłaszamy kafel z fokusem; dymek rysuje LongPressHintOverlay w TopMenuScreen2
+        // w miejscu menu (pod plakatem: fixed-focus x=380..580, dół 340+290+280=910).
         val hintChannelIdx = if (sliderRowIndex == 2 && focusedRowIndex == 1) 0 else focusedRowIndex - 2
-        val hintOnFirstTile = focusedRowIndex != sliderRowIndex && focusedColIndex == 0 &&
-            // Globalny przełącznik z dev modala "0" (Wyłączona → Toast v1 → Dymek v2);
-            // DOMYŚLNIE wyłączona dla WSZYSTKICH wierszy (decyzja 2026-08-04)
-            com.uxellence.tv.v3.demolive.DemoPlayerPrefs.longPressHintEnabled.value &&
-            (lazyListStates[hintChannelIdx]?.firstVisibleItemIndex ?: 1) == 0 &&
-            kinoFocusedItem() != null &&
-            // BACK wraca do MENU (currentRow=0), ale lokalne focusedRow/Col
-            // zostają — bez tego warunku dymek wisiał nad stroną mimo
-            // fokusa na zakładkach
+        val kinoHintItem = if (
+            focusedRowIndex != sliderRowIndex && kinoCtxItem == null &&
+            // BACK wraca do MENU (currentRow=0), ale lokalne focusedRow/Col zostają
             globalFocusState.value.currentRow > 0
-        LaunchedEffect(focusedRowIndex, focusedColIndex, hintOnFirstTile) {
-            if (hintOnFirstTile) {
-                hintVisibleRow = focusedRowIndex
-                kotlinx.coroutines.delay(4000)
-                hintVisibleRow = -1
-            } else {
-                hintVisibleRow = -1
-            }
-        }
-        if (kinoCtxItem == null && hintOnFirstTile && hintVisibleRow == focusedRowIndex) {
-            if (!com.uxellence.tv.v3.demolive.DemoPlayerPrefs.longPressHintBubble.value) {
-                // v1: DOKŁADNIE ten sam pasek powiadomień co komunikat o braku
-                // przewijania w demo live (DemoInfoToast, stałe miejsce y=841)
-                com.uxellence.tv.v3.demolive.DemoInfoToast(
-                    text = "Przytrzymaj dłużej OK, aby zobaczyć więcej opcji",
-                    onHidden = { hintVisibleRow = -1 },
-                    autoHideMs = 4_000L,
-                    sx = sx,
-                    sy = sy
-                )
-            }
-            // Pod fokusowanym plakatem (fixed-focus: x=380..580, dół 340+290+280=910)
-            Box(
-                modifier = Modifier
-                    .offset(y = sy(922))
-                    .width(sx(960)),
-                contentAlignment = Alignment.TopCenter
-            ) {
-                if (com.uxellence.tv.v3.demolive.DemoPlayerPrefs.longPressHintBubble.value) {
-                    // v2: biały dymek z karetką i badge OK
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        androidx.compose.foundation.Canvas(
-                            modifier = Modifier.size(sx(28), sy(14))
-                        ) {
-                            val path = androidx.compose.ui.graphics.Path().apply {
-                                moveTo(size.width / 2f, 0f)
-                                lineTo(size.width, size.height)
-                                lineTo(0f, size.height)
-                                close()
-                            }
-                            drawPath(path, Color(0xFFEEEEEE))
-                        }
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            modifier = Modifier
-                                .background(Color(0xFFEEEEEE), RoundedCornerShape(sx(16)))
-                                .padding(horizontal = sx(28), vertical = sy(16))
-                        ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(
-                                    text = "Przytrzymaj dłużej ",
-                                    color = Color(0xFF48227C),
-                                    fontSize = sy(24).value.sp,
-                                    fontWeight = FontWeight.Bold
-                                )
-                                Box(
-                                    modifier = Modifier
-                                        .size(sx(34))
-                                        .background(Color(0xFF111111), CircleShape),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text(
-                                        text = "OK",
-                                        color = Color(0xFFEEEEEE),
-                                        fontSize = sy(14).value.sp,
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                }
-                                Text(
-                                    text = ",",
-                                    color = Color(0xFF48227C),
-                                    fontSize = sy(24).value.sp,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            }
-                            Text(
-                                text = "aby zobaczyć więcej opcji",
-                                color = Color(0xFF48227C),
-                                fontSize = sy(24).value.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                    }
-                }
-            }
-        }
+        ) kinoFocusedItem() else null
+        val kinoFirstVisible = lazyListStates[hintChannelIdx]?.firstVisibleItemIndex ?: 1
+        com.uxellence.tv.v3.components.LongPressHintTarget(
+            key = kinoHintItem?.let { "kino:$focusedRowIndex:${kinoFirstVisible + focusedColIndex}:${it.title}" },
+            tab = globalFocusState.value.sectionId,
+            firstInRow = focusedColIndex == 0 && kinoFirstVisible == 0,
+            placement = com.uxellence.tv.v3.components.LongPressHint.Placement(
+                anchorX = sx(380 + 100 - 176),
+                anchorTopY = sy(VOD_FIXED_FOCUS_Y + 290 + 280 + 12),
+                caretCenterX = sx(176),
+                width = sx(352)
+            )
+        )
 
         // ===== MENU KONTEKSTOWE (long-press OK na plakacie) =====
         // Pozycja: OBOK fokusowanego plakatu (fixed-focus: x=380, szer. 200; wiersz
@@ -22039,6 +22005,24 @@ private fun WideoChannelsScreen(
             sy = sy,
             sliderVersion = sliderVersion,
             globalFocusState = globalFocusState
+        )
+
+        // ===== PODPOWIEDŹ LONG-PRESS (capping: components/LongPressHint.kt) =====
+        // Dymek w miejscu menu poniżej (pod kaflem 368×207 na x=380, wiersz Y=340 + zjazd 290)
+        val wideoHintItem = if (wideoCtxItem == null && globalFocusState.value.currentRow > 0) wideoFocusedItem() else null
+        val wideoFirstVisible = lazyListStates[focusedRowIndex]?.let {
+            it.firstVisibleItemIndex + if (it.firstVisibleItemScrollOffset > (368 + 20) / 2) 1 else 0
+        } ?: 1
+        com.uxellence.tv.v3.components.LongPressHintTarget(
+            key = wideoHintItem?.let { "wideo:$focusedRowIndex:$wideoFirstVisible:${it.title}" },
+            tab = globalFocusState.value.sectionId,
+            firstInRow = wideoFirstVisible == 0,
+            placement = com.uxellence.tv.v3.components.LongPressHint.Placement(
+                anchorX = sx(380 + 184 - 176),
+                anchorTopY = sy(340 + 290 + 207 + 12),
+                caretCenterX = sx(176),
+                width = sx(352)
+            )
         )
 
         // ===== MENU KONTEKSTOWE (long-press OK): Oglądaj / Dodaj do obejrzenia =====

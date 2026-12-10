@@ -56,7 +56,23 @@ data class AppConfig(
 
     // === SLIDER AUTO-ROTATION ===
     val slider_auto_rotate_interval_ms: Long = 5000L,  // 5 seconds default
-    val slider_pause_after_interaction_ms: Long = 10000L  // 10 seconds pause after user interaction
+    val slider_pause_after_interaction_ms: Long = 10000L,  // 10 seconds pause after user interaction
+
+    // === PODPOWIEDŹ LONG-PRESS (capping, wg zasad 2026-12) ===
+    // Wszystkie parametry konfigurowalne z BE/BO (kolumny tabeli app_config;
+    // brak kolumny = wartość domyślna poniżej). Logika: components/LongPressHint.kt
+    val hint_long_press_enabled: Boolean = true,
+    val hint_text: String = "Przytrzymaj OK i sprawdź więcej opcji",
+    val hint_disable_after_uses: Int = 2,         // wyłączenie na stałe po N użyciach menu
+    val hint_max_per_session: Int = 1,            // sesja = od wybudzenia do standby
+    val hint_max_per_day: Int = 1,                // per profil
+    val hint_max_total: Int = 3,                  // per profil
+    val hint_reminder_after_days: Int = 30,       // od ostatniego wyświetlenia
+    val hint_reminder_count: Int = 1,
+    val hint_show_delay_ms: Long = 1000L,         // od zatrzymania fokusu na kaflu
+    val hint_count_after_ms: Long = 2000L,        // wyświetlenie liczy się po tylu ms
+    val hint_menu_quick_close_ms: Long = 1000L,   // zamknięcie menu Wstecz szybciej = nie liczy się jako użycie
+    val hint_rotate_tabs: Boolean = true          // każde wyświetlenie w innej zakładce
 ) {
     companion object {
         val DEFAULT = AppConfig()

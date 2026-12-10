@@ -62,6 +62,8 @@ class MainActivity : ComponentActivity() {
         ChannelManager.initialize(this)
         // Initialize ConfigManager - load cached config from Supabase
         ConfigManager.initialize(this)
+        // Podpowiedź long-press: liczniki per profil + sesja (wybudzenie → standby)
+        com.uxellence.tv.v3.components.LongPressHint.init(this)
         // Auto-refresh config from Supabase on app startup
         lifecycleScope.launch {
             ConfigManager.refreshConfig(this@MainActivity)
@@ -89,6 +91,17 @@ class MainActivity : ComponentActivity() {
             VodDataCache.initializeFromSupabase(this@MainActivity)
         }
         setContent { TvRoot() }
+    }
+
+    /**
+     * Podpowiedź long-press znika po Wstecz (zasady cappingu). Tylko obserwacja —
+     * zdarzenie NIE jest konsumowane, BACK idzie dalej zwykłą ścieżką (BackHandlery).
+     */
+    override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
+        if (event.keyCode == android.view.KeyEvent.KEYCODE_BACK && event.action == android.view.KeyEvent.ACTION_DOWN) {
+            com.uxellence.tv.v3.components.LongPressHint.onBackKey()
+        }
+        return super.dispatchKeyEvent(event)
     }
 
     override fun attachBaseContext(newBase: Context) {

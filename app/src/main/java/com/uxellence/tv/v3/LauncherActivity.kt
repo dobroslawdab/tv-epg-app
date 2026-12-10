@@ -84,6 +84,8 @@ class LauncherActivity : ComponentActivity() {
 
         // Initialize ConfigManager - load cached config
         ConfigManager.initialize(this)
+        // Podpowiedź long-press: liczniki per profil + sesja (wybudzenie → standby)
+        com.uxellence.tv.v3.components.LongPressHint.init(this)
         // Pre-warm jak w MainActivity: slider APLIKACJE/ODKRYWAJ i katalog Supabase
         // ładują się w tle od startu, zamiast przy pierwszym wejściu na zakładkę
         lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
@@ -193,6 +195,14 @@ class LauncherActivity : ComponentActivity() {
             }
         }
         return super.onKeyDown(keyCode, event)
+    }
+
+    /** Podpowiedź long-press znika po Wstecz — tylko obserwacja, BACK NIE jest konsumowany. */
+    override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
+        if (event.keyCode == android.view.KeyEvent.KEYCODE_BACK && event.action == android.view.KeyEvent.ACTION_DOWN) {
+            com.uxellence.tv.v3.components.LongPressHint.onBackKey()
+        }
+        return super.dispatchKeyEvent(event)
     }
 
     override fun attachBaseContext(newBase: Context) {

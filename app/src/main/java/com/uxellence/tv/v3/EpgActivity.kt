@@ -74,6 +74,8 @@ class EpgActivity : ComponentActivity() {
 
         // Initialize ChannelManager with TV channels database
         ChannelManager.initialize(this)
+        // Podpowiedź long-press: liczniki per profil + sesja (wybudzenie → standby)
+        com.uxellence.tv.v3.components.LongPressHint.init(this)
         // Pre-warm jak w MainActivity (slidery APLIKACJE/ODKRYWAJ, katalog Supabase)
         lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
             com.uxellence.tv.v3.aplikacje.AplikacjeBannerCache.ensureLoaded()
@@ -114,6 +116,14 @@ class EpgActivity : ComponentActivity() {
         } catch (e: IllegalArgumentException) {
             // Receiver not registered - safe to ignore
         }
+    }
+
+    /** Podpowiedź long-press znika po Wstecz — tylko obserwacja, BACK NIE jest konsumowany. */
+    override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
+        if (event.keyCode == android.view.KeyEvent.KEYCODE_BACK && event.action == android.view.KeyEvent.ACTION_DOWN) {
+            com.uxellence.tv.v3.components.LongPressHint.onBackKey()
+        }
+        return super.dispatchKeyEvent(event)
     }
 
     override fun attachBaseContext(newBase: Context) {
