@@ -144,6 +144,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.viewinterop.AndroidView
@@ -231,19 +233,19 @@ internal val MENU_VARIANTS = listOf(
     // V1: Floating Focus + Solid (bez blur, solid colors)
     TopMenuVariantConfig(
         id = 1,
-        name = "Floating + Solid",
+        name = "Figma BOX – strona główna",   // 12.2026: wygląd 1:1 z BOX_strona_glowna (Figma V8SEPANRvdB8sTO1hDmm1d)
         focusType = FocusType.FLOATING_INDICATOR,
-        focusBorderWidth = 4,
+        focusBorderWidth = 8,                    // focused: 8 px aqua na zewnątrz (selected: 4 px, patrz SELECTED_BORDER_WIDTH)
         focusBorderColor = Color(0xFF5FEDD4),
         focusGlowColor = Color(0xE65FEDD4),
         focusAnimationDuration = 200,
         itemHeight = 80,
-        itemGap = 20,
+        itemGap = 24,
         containerPaddingH = 16,
-        containerPaddingV = 10,
+        containerPaddingV = 16,
         itemBorderRadius = 64,
         backgroundType = BackgroundType.SOLID,
-        backgroundColor = Color(0xFF3C2A54),
+        backgroundColor = Color(0x1AEEEEEE),     // Tokens/Container/container card www
         blurEnabled = false
     ),
     // V2: Border Inside + Solid
@@ -325,7 +327,16 @@ private object TopMenuDesign {
     const val ITEM_HEIGHT = 80                // Figma: 80px
     const val ITEM_BORDER_RADIUS = 64         // Figma: 64px (pill shape)
     const val ITEM_PADDING_H = 24             // Figma: 24px horizontal
-    const val ITEM_GAP = 20                   // Figma: 20px gap between items
+    const val ITEM_GAP = 24                   // Figma BOX: 24px gap between items
+
+    // Pasek wg BOX_strona_glowna (Figma V8SEPANRvdB8sTO1hDmm1d, „🟡 Top menu” 5074:14117)
+    const val BAR_WIDTH = 1700                // pasek 1700×112, wyśrodkowany razem z zegarem
+    const val GAP_BAR_CLOCK = 16              // odstęp pasek ↔ zegar
+    const val CLOCK_BOX_WIDTH = 84            // time_label corner_clock 84×40
+    const val CLOCK_BOX_HEIGHT = 40
+    const val FOCUS_LABEL_GAP = 28            // podpis pod elementem z fokusem: 28 px pod przyciskiem
+    val COLOR_PROFILE_BG = Color(0x33EEEEEE)      // container button default
+    val COLOR_PROFILE_LETTER = Color(0xFFE2AE29)  // profile-5
 
     // Focus State (NEW - border + glow instead of fill)
     const val FOCUS_BORDER_WIDTH = 8          // Figma: 8px border
@@ -413,6 +424,7 @@ private fun AnimatedFocusIndicator(
     isVisible: Boolean,
     focusType: FocusType = FocusType.FLOATING_INDICATOR,
     indicatorColor: Color = TopMenuDesign.COLOR_FOCUS_BORDER,  // NEW: customizable color (aqua or white)
+    inside: Boolean = false,  // obrys do środka (Figma: profil), domyślnie na zewnątrz
     sx: (Int) -> Dp,
     sy: (Int) -> Dp,
     modifier: Modifier = Modifier
@@ -424,6 +436,7 @@ private fun AnimatedFocusIndicator(
 
     // FLOATING_FILL: tylko fill, bez powiększenia, bez shadow/border
     val isFloatingFill = focusType == FocusType.FLOATING_FILL
+    val noGrow = isFloatingFill || inside
 
     // Animate all properties with 200ms easing
     val animSpec = tween<Float>(durationMillis = if (isFloatingFill) 150 else 200, easing = FastOutSlowInEasing)
@@ -431,27 +444,27 @@ private fun AnimatedFocusIndicator(
     // FLOATING_FILL: exact button size (no enlargement)
     // FLOATING_INDICATOR: enlarged by borderWidth
     val animatedX by animateFloatAsState(
-        targetValue = if (isFloatingFill) targetBounds.x else targetBounds.x - borderWidthPx,
+        targetValue = if (noGrow) targetBounds.x else targetBounds.x - borderWidthPx,
         animationSpec = animSpec,
         label = "focusX"
     )
     val animatedY by animateFloatAsState(
-        targetValue = if (isFloatingFill) targetBounds.y else targetBounds.y - borderWidthPx,
+        targetValue = if (noGrow) targetBounds.y else targetBounds.y - borderWidthPx,
         animationSpec = animSpec,
         label = "focusY"
     )
     val animatedWidth by animateFloatAsState(
-        targetValue = if (isFloatingFill) targetBounds.width else targetBounds.width + borderWidthPx * 2,
+        targetValue = if (noGrow) targetBounds.width else targetBounds.width + borderWidthPx * 2,
         animationSpec = animSpec,
         label = "focusWidth"
     )
     val animatedHeight by animateFloatAsState(
-        targetValue = if (isFloatingFill) targetBounds.height else targetBounds.height + borderWidthPx * 2,
+        targetValue = if (noGrow) targetBounds.height else targetBounds.height + borderWidthPx * 2,
         animationSpec = animSpec,
         label = "focusHeight"
     )
     val animatedCornerRadius by animateFloatAsState(
-        targetValue = if (isFloatingFill) targetBounds.cornerRadius else targetBounds.cornerRadius + borderWidthPx,
+        targetValue = if (noGrow) targetBounds.cornerRadius else targetBounds.cornerRadius + borderWidthPx,
         animationSpec = animSpec,
         label = "focusCornerRadius"
     )
@@ -1561,7 +1574,8 @@ fun TopMenuScreen2(
 
     // TopMenu design variant (1-4, cycled with key "4")
     val menuPrefs = remember { context.getSharedPreferences("top_menu_prefs", android.content.Context.MODE_PRIVATE) }
-    var currentMenuVariant by remember { mutableIntStateOf(menuPrefs.getInt("menu_variant", 1)) }
+    // 12.2026: zostajemy przy wersji 1 (wygląd z Figmy BOX) — przełączanie klawiszem „4” wyłączone
+    var currentMenuVariant by remember { mutableIntStateOf(1) }
     val currentVariantConfig = remember(currentMenuVariant) { MENU_VARIANTS.getOrNull(currentMenuVariant - 1) ?: MENU_VARIANTS[0] }
 
     // Manage focus for right section buttons
@@ -1856,10 +1870,7 @@ fun TopMenuScreen2(
 
                 // Global: Key "4" - Cycle TopMenu design variant (1→2→3→4→1)
                 if (event.key == Key.Four) {
-                    currentMenuVariant = (currentMenuVariant % 4) + 1
-                    menuPrefs.edit().putInt("menu_variant", currentMenuVariant).apply()
-                    android.util.Log.d("TopMenuScreen2", "Key '4' pressed - Menu variant changed to: $currentMenuVariant/4 (${currentVariantConfig.name})")
-                    android.widget.Toast.makeText(context, "Menu: Wersja ${currentMenuVariant}/4", android.widget.Toast.LENGTH_SHORT).show()
+                    // Menu zablokowane na wersji 1 — klawisz konsumowany, bez zmiany wariantu
                     return@onPreviewKeyEvent true
                 }
 
@@ -2963,16 +2974,37 @@ internal fun TopMenuBar2(
             }
         } else {
         // === MODERN LAYOUT (Figma 2025-12) ===
+        // Poświata aqua nad paskiem (Figma BOX _Gradient_glow): elipsa ≈ 1952×722, środek (891, −76,5),
+        // aqua 30 % → 0. Rysowana poza granicami (drawBehind nie przycina), bez wpływu na layout.
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .drawBehind {
+                    val k = size.width / 1920f
+                    val center = androidx.compose.ui.geometry.Offset(891f * k, -76.5f * k)
+                    val rx = 975.84f * k
+                    val ry = 361f * k
+                    scale(scaleX = 1f, scaleY = ry / rx, pivot = center) {
+                        drawCircle(
+                            Brush.radialGradient(
+                                0f to Color(0x4D5FEDD4),
+                                1f to Color(0x005FEDD4),
+                                center = center,
+                                radius = rx
+                            ),
+                            radius = rx,
+                            center = center
+                        )
+                    }
+                }
+        )
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(
-                    top = sy(TopMenuDesign.CONTAINER_TOP_OFFSET),  // 32px from top
-                    start = sx(TopMenuDesign.MARGIN_LEFT),         // 54px from left edge
-                    end = sx(TopMenuDesign.MARGIN_RIGHT)           // 60px from right edge
-                )
+                .padding(top = sy(TopMenuDesign.CONTAINER_TOP_OFFSET))  // 32px from top
                 .height(sy(TopMenuDesign.CONTAINER_HEIGHT)),  // Figma: 112px
-            horizontalArrangement = Arrangement.spacedBy(sx(TopMenuDesign.GAP_CONTAINER_CLOCK)),  // 40px gap between container and clock
+            // Figma BOX: pasek 1700 + 16 + zegar 84, całość wyśrodkowana
+            horizontalArrangement = Arrangement.spacedBy(sx(TopMenuDesign.GAP_BAR_CLOCK), Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically
         ) {
             // === SINGLE CONTAINER: Menu + Search + Pakiety + Icons (fills available space) ===
@@ -2999,8 +3031,10 @@ internal fun TopMenuBar2(
 
             Card(
                 modifier = Modifier
-                    .weight(1f)  // Fill available space (stretches between margins)
+                    .width(sx(TopMenuDesign.BAR_WIDTH))  // Figma BOX: 1700px
                     .height(sy(TopMenuDesign.CONTAINER_HEIGHT))  // Figma: 112px
+                    // Cień 20/40, blur 40, czarny 20 % — tylko poza paskiem (tło jest półprzezroczyste)
+                    .barShadow(sx, sy)
                     .then(
                         if (useBlur) {
                             Modifier.hazeChild(
@@ -3032,7 +3066,7 @@ internal fun TopMenuBar2(
                 colors = CardDefaults.cardColors(
                     containerColor = containerColor
                 ),
-                elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)  // Same as SliderMix
+                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)  // cień rysuje barShadow
             ) {
                 // Center content vertically inside Card
                 Box(
@@ -3071,7 +3105,7 @@ internal fun TopMenuBar2(
                         "profile" to Color.White
                     // Menu NIE focused - pokazuj selected (biały) dla V1
                     !menuState.isMenuFocused && menuState.selectedItemId != null ->
-                        "menu_${menuState.selectedItemId}" to Color.White
+                        "menu_${menuState.selectedItemId}" to TopMenuDesign.COLOR_SELECTED_BORDER
                     else -> null to Color.Transparent
                 }
 
@@ -3101,10 +3135,12 @@ internal fun TopMenuBar2(
                                 )
                             }
                         },
-                        borderWidth = sx(variantConfig.focusBorderWidth),  // V1: 4px
+                        // Figma BOX: focused 8 px aqua, selected 4 px #EEEEEE 80 %
+                        borderWidth = sx(if (indicatorColor == TopMenuDesign.COLOR_FOCUS_BORDER) variantConfig.focusBorderWidth else TopMenuDesign.SELECTED_BORDER_WIDTH),
                         isVisible = showFocusIndicator,
                         focusType = variantConfig.focusType,
-                        indicatorColor = indicatorColor,  // Aqua dla focus, biały dla selected
+                        indicatorColor = indicatorColor,  // Aqua dla focus, #EEEEEE 80 % dla selected
+                        inside = currentFocusKey == "profile",  // Figma 3756:64527: obrys profilu do środka
                         sx = sx,
                         sy = sy
                     )
@@ -3143,17 +3179,7 @@ internal fun TopMenuBar2(
                                 )
                                 // Floating tooltip label (Popup renders outside parent bounds)
                                 if (isLeftProfilFocused) {
-                                    Popup(
-                                        alignment = Alignment.BottomCenter,
-                                        offset = IntOffset(0, sy(95).value.toInt())  // Below button (80px height + 15px gap)
-                                    ) {
-                                        Text(
-                                            text = if (profileVariant == 1) "Wyjdź z profilu" else "Profil",
-                                            color = Color(0xFF5FEDD4),  // Aqua
-                                            fontSize = (24 * sy(1).value).sp,
-                                            fontWeight = FontWeight.Medium
-                                        )
-                                    }
+                                    MenuFocusLabel(if (profileVariant == 1) "Wyjdź z profilu" else "Profil", sx, sy)
                                 }
                             }
                         }
@@ -3161,6 +3187,7 @@ internal fun TopMenuBar2(
                         // Menu items (Start, Moje, Telewizja, Kino Play, Wideo, Aplikacje, Search)
                         menuItems.forEach { item ->
                             if (item.id == "SEARCH") {
+                              Box {
                                 MenuSearchIcon2(
                                     isSelected = menuState.selectedItemId == item.id,
                                     isFocused = menuState.focusedItemId == item.id && menuState.isMenuFocused,
@@ -3175,6 +3202,10 @@ internal fun TopMenuBar2(
                                     sx = sx,
                                     sy = sy
                                 )
+                                if (menuState.focusedItemId == item.id && menuState.isMenuFocused && !isInStartContent) {
+                                    MenuFocusLabel("Szukaj", sx, sy)
+                                }
+                              }
                             } else {
                                 MenuButton2(
                                     title = item.title,
@@ -3197,7 +3228,10 @@ internal fun TopMenuBar2(
                     }
 
                     // === CENTER SECTION: Pakiety OR CandyBar (centered between left and right) ===
-                    if (pakietyFocusRequester != null) {
+                    if (pakietyFocusRequester != null) Box {
+                        if (isPakietyFocused) {
+                            MenuFocusLabel(if (isCandyBarVisible) "Zarządzaj punktami" else "Zarządzaj pakietami", sx, sy)
+                        }
                         if (isCandyBarVisible) {
                             CandyBarButton(
                                 isFocused = isPakietyFocused,
@@ -3250,17 +3284,7 @@ internal fun TopMenuBar2(
                                 )
                                 // Floating tooltip label (Popup renders outside parent bounds)
                                 if (focusedRightButton == 0) {
-                                    Popup(
-                                        alignment = Alignment.BottomCenter,
-                                        offset = IntOffset(0, sy(95).value.toInt())  // Below button (80px height + 15px gap)
-                                    ) {
-                                        Text(
-                                            text = "Konto",
-                                            color = Color(0xFF5FEDD4),  // Aqua
-                                            fontSize = (24 * sy(1).value).sp,
-                                            fontWeight = FontWeight.Medium
-                                        )
-                                    }
+                                    MenuFocusLabel("Konto", sx, sy)
                                 }
                             }
                         }
@@ -3281,17 +3305,7 @@ internal fun TopMenuBar2(
                                 )
                                 // Floating tooltip label (Popup renders outside parent bounds)
                                 if (focusedRightButton == 1) {
-                                    Popup(
-                                        alignment = Alignment.BottomCenter,
-                                        offset = IntOffset(0, sy(95).value.toInt())  // Below button (80px height + 15px gap)
-                                    ) {
-                                        Text(
-                                            text = "Ustawienia",
-                                            color = Color(0xFF5FEDD4),  // Aqua
-                                            fontSize = (24 * sy(1).value).sp,
-                                            fontWeight = FontWeight.Medium
-                                        )
-                                    }
+                                    MenuFocusLabel("Ustawienia systemowe", sx, sy)
                                 }
                             }
                         }
@@ -3302,15 +3316,70 @@ internal fun TopMenuBar2(
             }  // End SINGLE CONTAINER (Card)
 
             // === CLOCK (outside container, no extra padding needed - margins are on parent Row) ===
-            Text(
-                text = "${currentTime.hour.toString().padStart(2, '0')}:${currentTime.minute.toString().padStart(2, '0')}",
-                color = TopMenuDesign.COLOR_TEXT,                    // Figma: #EEEEEE
-                fontSize = (32 * sy(1).value / 1).sp,                // Figma: 32px (Layout Engineer pattern)
-                fontWeight = FontWeight.Bold,                         // Figma: Bold
-                letterSpacing = 0.2.sp
-            )
+            // time_label corner_clock: 84×40, Caption large (Manrope Bold 32/48, +2 %)
+            Box(
+                modifier = Modifier.size(sx(TopMenuDesign.CLOCK_BOX_WIDTH), sy(TopMenuDesign.CLOCK_BOX_HEIGHT)),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "${currentTime.hour.toString().padStart(2, '0')}:${currentTime.minute.toString().padStart(2, '0')}",
+                    color = TopMenuDesign.COLOR_TEXT,
+                    fontFamily = ManropeFamily,
+                    fontSize = (32 * sy(1).value / 1).sp,
+                    lineHeight = (48 * sy(1).value / 1).sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = (0.64 * sy(1).value).sp,
+                    maxLines = 1,
+                    softWrap = false,
+                    modifier = Modifier.wrapContentSize(unbounded = true)
+                )
+            }
         }
         }  // End else (modern layout)
+    }
+}
+
+/**
+ * Podpis pod elementem menu z fokusem (Figma BOX): Caption medium (Manrope Medium 24/32, +2 %),
+ * #EEEEEE, 28 px pod przyciskiem 80 px, wyśrodkowany. Popup — wychodzi poza granice paska.
+ */
+@Composable
+private fun MenuFocusLabel(text: String, sx: (Int) -> Dp, sy: (Int) -> Dp) {
+    val offsetPx = with(LocalDensity.current) { sy(TopMenuDesign.ITEM_HEIGHT + TopMenuDesign.FOCUS_LABEL_GAP).roundToPx() }
+    Popup(alignment = Alignment.TopCenter, offset = IntOffset(0, offsetPx)) {
+        Text(
+            text = text,
+            color = TopMenuDesign.COLOR_TEXT,
+            fontFamily = ManropeFamily,
+            fontSize = (24 * sy(1).value).sp,
+            lineHeight = (32 * sy(1).value).sp,
+            fontWeight = FontWeight.Medium,
+            letterSpacing = (0.48 * sy(1).value).sp,
+            maxLines = 1,
+            softWrap = false
+        )
+    }
+}
+
+/** Cień paska menu (Figma BOX: 20/40, blur 40, czarny 20 %) rysowany tylko POZA kształtem —
+ *  tło paska jest półprzezroczyste (#EEEEEE 10 %), więc cień pod nim przyciemniałby pasek. */
+private fun Modifier.barShadow(sx: (Int) -> Dp, sy: (Int) -> Dp): Modifier = this.drawBehind {
+    val r = sx(TopMenuDesign.CONTAINER_BORDER_RADIUS).toPx().coerceAtMost(size.height / 2)
+    val path = android.graphics.Path().apply {
+        addRoundRect(0f, 0f, size.width, size.height, r, r, android.graphics.Path.Direction.CW)
+    }
+    val paint = android.graphics.Paint().apply {
+        isAntiAlias = true
+        color = android.graphics.Color.BLACK
+        setShadowLayer(sx(40).toPx() / 2f, sx(20).toPx(), sy(40).toPx(), android.graphics.Color.argb(51, 0, 0, 0))
+    }
+    drawIntoCanvas { c ->
+        val nc = c.nativeCanvas
+        nc.save()
+        @Suppress("DEPRECATION")
+        nc.clipPath(path, android.graphics.Region.Op.DIFFERENCE)
+        nc.drawPath(path, paint)
+        nc.restore()
     }
 }
 
@@ -3417,6 +3486,7 @@ private fun CandyBarButton(
                 Text(
                     text = "$points pkt",
                     color = contentColor,
+                    fontFamily = ManropeFamily,
                     fontSize = (TopMenuDesign.CANDYBAR_TEXT_SIZE * sy(1).value).sp,  // 24px
                     fontWeight = FontWeight.Medium,
                     letterSpacing = 0.48.sp  // Figma: 0.48px letter spacing
@@ -3434,6 +3504,7 @@ private fun CandyBarButton(
                 Text(
                     text = "$days dni",
                     color = contentColor,
+                    fontFamily = ManropeFamily,
                     fontSize = (TopMenuDesign.CANDYBAR_TEXT_SIZE * sy(1).value).sp,  // 24px
                     fontWeight = FontWeight.Medium,
                     letterSpacing = 0.48.sp  // Figma: 0.48px letter spacing
@@ -3579,10 +3650,10 @@ private fun SettingsButton(
         contentAlignment = Alignment.Center
     ) {
         Icon(
-            imageVector = Icons.Default.Settings,
+            painter = painterResource(R.drawable.box_ic_settings),  // Figma BOX: ic_settings 48
             contentDescription = "Ustawienia",
             tint = contentColor,
-            modifier = Modifier.size(sx(32), sy(32))               // Figma: 32px icon
+            modifier = Modifier.size(sx(TopMenuDesign.ICON_INNER_SIZE), sy(TopMenuDesign.ICON_INNER_SIZE))
         )
     }
 }
@@ -3668,7 +3739,7 @@ private fun KontoButton(
     ) {
         Box {
             Icon(
-                imageVector = Icons.Default.Person,
+                painter = painterResource(R.drawable.box_ic_account),  // Figma BOX: ic_account
                 contentDescription = "Konto",
                 tint = contentColor,
                 modifier = Modifier.size(sx(48), sy(48))  // Figma: 48px icon
@@ -3713,7 +3784,7 @@ private fun ProfilButton(
         useClassicStyleFill && isFocused -> Color(0xFF5AECD3)  // Aqua fill on focus
         useClassicStyleFill && isSelected -> Color.White       // White fill on selected
         useClassicStyleFill -> Color(0x0AEEEEEE)               // Transparent default
-        else -> TopMenuDesign.COLOR_BG_ITEM                    // Figma: rgba(0,0,0,0.4)
+        else -> TopMenuDesign.COLOR_PROFILE_BG                 // Figma BOX: container button default (#EEEEEE 20 %)
     }
 
     // Content color depends on focus type and selected state
@@ -3721,8 +3792,11 @@ private fun ProfilButton(
         useClassicStyleFill && isFocused -> Color(0xFF48227C)  // Purple on focus
         useClassicStyleFill && isSelected -> Color(0xFF48227C) // Purple on selected
         useClassicStyleFill -> Color(0xFFEEEEEE)               // White default
-        else -> TopMenuDesign.COLOR_TEXT                       // Figma: #EEEEEE
+        else -> TopMenuDesign.COLOR_PROFILE_LETTER             // Figma BOX: kolor profilu (profile-5)
     }
+    // Figma BOX: litera Header small (Manrope Medium 48/64); klasyczne warianty bez zmian (Bold 36)
+    val letterSize = if (useClassicStyleFill) 36 else 48
+    val letterWeight = if (useClassicStyleFill) FontWeight.Bold else FontWeight.Medium
     val density = LocalDensity.current
 
     // Focus border/glow now handled by AnimatedFocusIndicator
@@ -3784,8 +3858,9 @@ private fun ProfilButton(
                     Text(
                         text = "D",
                         color = contentColor,
-                        fontSize = (36 * sy(1).value / 1).sp,
-                        fontWeight = FontWeight.Bold
+                        fontFamily = ManropeFamily,
+                        fontSize = (letterSize * sy(1).value / 1).sp,
+                        fontWeight = letterWeight
                     )
                 }
                 else -> {
@@ -3793,8 +3868,9 @@ private fun ProfilButton(
                     Text(
                         text = "P",
                         color = contentColor,
-                        fontSize = (36 * sy(1).value / 1).sp,
-                        fontWeight = FontWeight.Bold
+                        fontFamily = ManropeFamily,
+                        fontSize = (letterSize * sy(1).value / 1).sp,
+                        fontWeight = letterWeight
                     )
                 }
             }
@@ -3901,7 +3977,7 @@ private fun MenuSearchIcon2(
         contentAlignment = Alignment.Center
     ) {
         Icon(
-            imageVector = Icons.Default.Search,
+            painter = painterResource(R.drawable.box_ic_search),  // Figma BOX: ic_search
             contentDescription = "Search",
             tint = iconColor,
             modifier = Modifier.size(
@@ -4134,6 +4210,7 @@ private fun MenuButton2(
             text = title,
             color = if (showUnderline) TopMenuDesign.COLOR_FOCUS_BORDER else textColor,  // Aqua when underlined
             style = TextStyle(
+                fontFamily = ManropeFamily,                      // Figma BOX: Caption medium (Manrope)
                 fontSize = (24 * sy(1).value / 1).sp,           // Figma: 24px
                 fontWeight = FontWeight.Medium,                  // Figma: Medium (500)
                 lineHeight = (32 * sy(1).value / 1).sp,          // Figma: 32px
