@@ -5,14 +5,16 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -38,22 +40,28 @@ data class ThumbnailMenuItem(
     val onClick: () -> Unit
 )
 
+/** Gdzie menu względem kafla (Figma „Menu kontekstowe”: pod kaflem poziomym, obok plakatu Kino Play). */
+enum class ContextMenuSide { BELOW, LEFT }
+
 private val MENU_BG = Color(0xFFEEEEEE)
 private val MENU_TEXT = Color(0xFF48227C)        // purple_basic
 private val MENU_TEXT_DESTRUCTIVE = Color(0xFFDD1538) // red_base
 private val MENU_FOCUS_PILL = Color(0xFF5FEDD4)  // aqua / container focused
 
 /**
- * Floating menu kontekstowe nad miniaturką (wg Figmy TV Platforms Play 4039-3695/3868).
- * Karetka u góry wskazuje kafel, jasne tło, item zfokusowany = aqua pill, destructive = czerwony,
- * chevron ⌄ gdy lista się nie mieści. Otwierane długim przytrzymaniem OK na kaflu.
+ * Floating menu kontekstowe przy miniaturce (wg Figmy „Menu kontekstowe” 4TBVNeUAPEE6ZKcuhxzlx4,
+ * komponent context_menu z 📺 BOX_Design system): tło #EEEEEE r8 p8 gap8, pozycje 60 px r4
+ * z tekstem wyśrodkowanym (Bold 24, #48227C), BEZ ikon, fokus = aqua pill, cień czarny 60%
+ * 20/20 blur 48, karetka 40×24 nachodząca 6 px na body, szerokość wg treści.
+ * Pozycja: [ContextMenuSide.BELOW] pod kaflem poziomym / kanałem, [ContextMenuSide.LEFT]
+ * po lewej plakatu (Kino Play). Otwierane długim przytrzymaniem OK na kaflu.
  *
  * Nawigacja: UP/DOWN zmienia pozycję, OK wykonuje akcję i zamyka, BACK zamyka.
  * Wszystkie klawisze są konsumowane (nie przeciekają do gridu pod spodem).
  *
- * @param anchorX lewy X popupu, @param anchorTopY górny Y (pod kaflem),
- * @param caretCenterX środek karetki względem lewej krawędzi popupu,
- * @param menuWidth szerokość popupu.
+ * BELOW: środek karetki = anchorX + caretCenterX (zwykle środek kafla), anchorTopY = czubek karetki.
+ * LEFT: anchorX = czubek karetki (prawa krawędź popupu), anchorTopY = górna krawędź body.
+ * @param menuWidth ignorowane (szerokość wg treści) — zostawione dla zgodności wywołań.
  */
 @Composable
 fun ThumbnailContextMenu(
@@ -67,13 +75,13 @@ fun ThumbnailContextMenu(
     // false = menu pozycjonowane OBOK kafla (np. wiersze na zakładce Kino Play,
     // gdzie pod plakatem brak miejsca) — karetka wskazywałaby pustkę
     showCaret: Boolean = true,
+    side: ContextMenuSide = ContextMenuSide.BELOW,
     sx: (Int) -> Dp,
     sy: (Int) -> Dp
 ) {
     var focusedIndex by remember { mutableStateOf(0) }
     var inputEnabled by remember { mutableStateOf(false) }  // gating — KeyUp z otwarcia nie klika
     val menuFocusRequester = remember { FocusRequester() }
-    val scroll = rememberScrollState()
     val maxVisible = 7  // powyżej tylu pozycji pokazujemy chevron + scroll
 
     // BACK zamyka menu (a NIE wychodzi z apki). BackHandler przechwytuje wstecz przez
@@ -137,94 +145,78 @@ fun ThumbnailContextMenu(
                 }
             }
     ) {
-        Column(
-            modifier = Modifier
-                .offset(x = anchorX, y = anchorTopY)
-                .width(menuWidth)
-        ) {
-            // Karetka wskazująca kafel (trójkąt ostrzem do góry)
-            val caretW = sx(28)
-            val caretH = sy(14)
-            if (showCaret) Box(modifier = Modifier.fillMaxWidth().height(caretH)) {
-                Canvas(
-                    modifier = Modifier
-                        .offset(x = (caretCenterX - caretW / 2))
-                        .size(caretW, caretH)
-                ) {
-                    val path = Path().apply {
-                        moveTo(size.width / 2f, 0f)
-                        lineTo(size.width, size.height)
-                        lineTo(0f, size.height)
-                        close()
+        val edge = sx(24)
+        // Popup ma szerokość wg treści (Figma: hug, np. 286 dla „Dodaj Do obejrzenia”),
+        // więc pozycję liczymy po pomiarze:
+        //  BELOW — karetka (40×24, ostrzem w górę) wyśrodkowana na anchorX+caretCenterX,
+        //          jej czubek na anchorTopY; popup wyśrodkowany pod nią (przycięty do ekranu)
+        //  LEFT  — popup PO LEWEJ kafla: anchorX = czubek karetki (ostrzem w prawo),
+        //          anchorTopY = górna krawędź body; karetka na wysokości 1. pozycji
+        Box(
+            modifier = Modifier.layout { measurable, constraints ->
+                val placeable = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
+                val x = when (side) {
+                    ContextMenuSide.BELOW -> {
+                        val centerX = (anchorX + caretCenterX).roundToPx()
+                        (centerX - placeable.width / 2)
+                            .coerceIn(edge.roundToPx(), (constraints.maxWidth - edge.roundToPx() - placeable.width).coerceAtLeast(edge.roundToPx()))
                     }
-                    drawPath(path, MENU_BG)
+                    ContextMenuSide.LEFT -> (anchorX.roundToPx() - placeable.width).coerceAtLeast(edge.roundToPx())
+                }
+                val y = anchorTopY.roundToPx()
+                layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(x, y) }
+            }
+        ) {
+            val caretLong = sx(40)
+            val caretShort = sy(24)
+            val caretOverlap = sy(6)
+            val bodyModifier = Modifier
+                .width(IntrinsicSize.Max)
+                .menuShadow(sx, sy)
+                .clip(RoundedCornerShape(sx(8)))
+                .background(MENU_BG)
+                .padding(sx(8))
+            val itemsColumn: @Composable () -> Unit = {
+                Column(
+                    modifier = bodyModifier,
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(sy(8))
+                ) {
+                    // Okno maxVisible pozycji podążające za fokusem (zamiast scrolla)
+                    val first = if (items.size > maxVisible) (focusedIndex - maxVisible + 1).coerceIn(0, items.size - maxVisible) else 0
+                    items.subList(first, (first + maxVisible).coerceAtMost(items.size)).forEachIndexed { i, item ->
+                        MenuItemRow(item, first + i == focusedIndex, sx, sy)
+                    }
+                    // Chevron ⌄ gdy lista się nie mieści
+                    if (items.size > maxVisible) {
+                        Text(text = "⌄", color = MENU_TEXT, fontSize = (24 * sx(1).value / 1).sp, fontWeight = FontWeight.Bold)
+                    }
                 }
             }
-
-            // Body z pozycjami (wg Figmy 4719:5343: kontener radius 8, padding 8, gap 8;
-            // item padding px24/py16, radius 4)
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(sx(8)))
-                    .background(MENU_BG)
-                    .padding(sx(8))
-                    .then(
-                        if (items.size > maxVisible)
-                            Modifier.heightIn(max = sy(72) * maxVisible).verticalScroll(scroll)
-                        else Modifier
-                    ),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(sy(8))
-            ) {
-                items.forEachIndexed { index, item ->
-                    val isFocused = index == focusedIndex
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(sx(4)))
-                            .background(if (isFocused) MENU_FOCUS_PILL else Color.Transparent)
-                            .padding(horizontal = sx(24), vertical = sy(16)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.Center
-                        ) {
-                            item.iconRes?.let { icon ->
-                                androidx.compose.foundation.Image(
-                                    painter = androidx.compose.ui.res.painterResource(icon),
-                                    contentDescription = null,
-                                    colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(
-                                        if (item.destructive) MENU_TEXT_DESTRUCTIVE else MENU_TEXT
-                                    ),
-                                    modifier = Modifier.size(sx(28))
-                                )
-                                Spacer(modifier = Modifier.width(sx(12)))
-                            }
-                            Text(
-                                text = item.label,
-                                color = when {
-                                    item.destructive -> MENU_TEXT_DESTRUCTIVE
-                                    else -> MENU_TEXT
-                                },
-                                fontSize = (24 * sx(1).value / 1).sp,
-                                fontWeight = FontWeight.Bold,
-                                textAlign = TextAlign.Center,
-                                maxLines = 1
-                            )
+            when (side) {
+                ContextMenuSide.BELOW -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    if (showCaret) Box(modifier = Modifier.size(caretLong, caretShort - caretOverlap)) {
+                        Canvas(modifier = Modifier.size(caretLong, caretShort)) {
+                            drawPath(Path().apply {
+                                moveTo(size.width / 2f, 0f); lineTo(size.width, size.height); lineTo(0f, size.height); close()
+                            }, MENU_BG)
                         }
                     }
+                    itemsColumn()
                 }
-
-                // Chevron ⌄ gdy lista się nie mieści
-                if (items.size > maxVisible) {
-                    Text(
-                        text = "⌄",
-                        color = MENU_TEXT,
-                        fontSize = (24 * sx(1).value / 1).sp,
-                        fontWeight = FontWeight.Bold
-                    )
+                ContextMenuSide.LEFT -> Row {
+                    itemsColumn()
+                    if (showCaret) Box(modifier = Modifier.width(caretShort - caretOverlap)) {
+                        Canvas(
+                            modifier = Modifier
+                                .offset(x = -caretOverlap, y = sy(20))
+                                .size(caretShort, caretLong)
+                        ) {
+                            drawPath(Path().apply {
+                                moveTo(size.width, size.height / 2f); lineTo(0f, size.height); lineTo(0f, 0f); close()
+                            }, MENU_BG)
+                        }
+                    }
                 }
             }
         }
@@ -242,5 +234,39 @@ fun ThumbnailContextMenu(
         // UWAGA: celowo NIE czyścimy fokusa przy zamknięciu — przywrócenie fokusa na kafel
         // robi grid (onDismiss requestFocus). clearFocus tutaj powodował mignięcie (fokus
         // skakał na przypadkowy element zanim grid ustawił go na właściwej miniaturce).
+    }
+}
+
+@Composable
+private fun MenuItemRow(item: ThumbnailMenuItem, isFocused: Boolean, sx: (Int) -> Dp, sy: (Int) -> Dp) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(sy(60))
+            .clip(RoundedCornerShape(sx(4)))
+            .background(if (isFocused) MENU_FOCUS_PILL else Color.Transparent)
+            .padding(horizontal = sx(24)),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = item.label,
+            color = if (item.destructive) MENU_TEXT_DESTRUCTIVE else MENU_TEXT,
+            fontSize = (24 * sx(1).value / 1).sp,
+            fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Center,
+            maxLines = 1
+        )
+    }
+}
+
+/** Cień jak w Figmie (DROP_SHADOW czarny, offset 20/20, blur 48) — Compose shadow() nie ma offsetu. */
+internal fun Modifier.menuShadow(sx: (Int) -> Dp, sy: (Int) -> Dp, alpha: Float = 0.6f): Modifier = this.drawBehind {
+    val paint = android.graphics.Paint().apply {
+        isAntiAlias = true
+        color = 0xFFEEEEEE.toInt()  // kształt i tak przykryty przez body; cień liczony z alfy farby
+        setShadowLayer(sx(48).toPx() / 2f, sx(20).toPx(), sy(20).toPx(), android.graphics.Color.argb((alpha * 255).toInt(), 0, 0, 0))
+    }
+    drawIntoCanvas { c ->
+        c.nativeCanvas.drawRoundRect(0f, 0f, size.width, size.height, sx(8).toPx(), sx(8).toPx(), paint)
     }
 }

@@ -1200,8 +1200,9 @@ private fun ChannelListCard(
             .clip(RoundedCornerShape(sx(12)))
             .background(Color(0xFF000000).copy(alpha = if (isFocused) 0.3f else 0.1f))  // Black with 0.1/0.3 opacity (like WIDEO)
             .border(
-                width = if (isFocused) sx(4) else 0.dp,  // Standard focused border
-                color = if (isFocused) Color(0xFF5AECD3) else Color.Transparent,
+                // menu kontekstowe otwarte → selected (biała ramka 2 px), wg Figmy
+                width = if (isFocused) (if (VodDataCache.contextMenuOpen.value) sx(2) else sx(4)) else 0.dp,
+                color = if (isFocused) (if (VodDataCache.contextMenuOpen.value) Color(0xFFEEEEEE) else Color(0xFF5AECD3)) else Color.Transparent,
                 shape = RoundedCornerShape(sx(12))
             )
             .focusRequester(focusRequester)
@@ -13644,10 +13645,10 @@ fun TelewizjaChannelRowsLayout(
             )
             com.uxellence.tv.v3.components.ThumbnailContextMenu(
                 items = menuItems,
-                anchorX = sx(380 + 104 - 176),
+                anchorX = sx(380),
                 anchorTopY = sy(TELEWIZJA_FIXED_FOCUS_Y + 208 + 60),
-                caretCenterX = sx(176),
-                menuWidth = sx(352),
+                caretCenterX = sx(104),
+                menuWidth = sx(0),
                 onDismiss = {
                     onTvCtxChannelChange(null)
                     // Kontener, nie karta — FR karty bywa nieprzypięty po scrollu
@@ -13687,6 +13688,8 @@ fun TelewizjaChannelRowsLayout(
         tvCtxProgram?.let { (program, watch) ->
             val menuItems = listOf(
                 com.uxellence.tv.v3.components.ThumbnailMenuItem("Oglądaj") { watch() },
+                // Figma (Popularne teraz): Oglądaj / Oglądaj od początku / Nagraj od początku
+                com.uxellence.tv.v3.components.ThumbnailMenuItem("Oglądaj od początku") { watch() },
                 com.uxellence.tv.v3.components.ThumbnailMenuItem("Nagraj od początku") {
                     // Realne zlecenie do makietowego schedulera (MOJE → Nagrania).
                     // Id EPG: "epg_Polsat_News_1783850400" → kanał + start (epoch s)
@@ -13717,10 +13720,11 @@ fun TelewizjaChannelRowsLayout(
             )
             com.uxellence.tv.v3.components.ThumbnailContextMenu(
                 items = menuItems,
-                anchorX = sx(380 + 184 - 176),
-                anchorTopY = sy(TELEWIZJA_FIXED_FOCUS_Y + 290 + 207 + 12),
-                caretCenterX = sx(176),
-                menuWidth = sx(352),
+                // Jak Wideo: kafel selected podjeżdża o 104, karetka 16 px pod nim
+                anchorX = sx(380),
+                anchorTopY = sy(TELEWIZJA_FIXED_FOCUS_Y + 290 + 127 + 16),
+                caretCenterX = sx(224),
+                menuWidth = sx(0),
                 onDismiss = {
                     onTvCtxProgramChange(null)
                     // Kontener, nie karta — FR karty bywa nieprzypięty po scrollu
@@ -13823,7 +13827,8 @@ fun TelewizjaUnifiedChannelRow(
         // Miniatures Y offset animation (for top10, vertical, horizontal - NOT for slider-max, app-icons, shortcuts-v2)
         val isMiniaturesOnScreen = isCurrentRow && focusedColIndex >= 0
         val miniaturesYOffset by animateDpAsState(
-            targetValue = if (!isShortcutsV2 && channelType in listOf("top10", "vertical", "horizontal") && isMiniaturesOnScreen) sy(290) else sy(0),
+            // Menu kontekstowe otwarte (Figma): kafel w stanie selected podjeżdża o 104
+            targetValue = if (!isShortcutsV2 && channelType in listOf("top10", "vertical", "horizontal") && isMiniaturesOnScreen) sy(if (isCurrentRow && VodDataCache.contextMenuOpen.value) 290 - 104 else 290) else sy(0),
             animationSpec = tween(durationMillis = 350, easing = androidx.compose.animation.core.EaseInOutCubic),
             label = "telewizja_miniatures_y_offset_$rowIndex"
         )
@@ -13870,7 +13875,8 @@ fun TelewizjaUnifiedChannelRow(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .offset { IntOffset(0, miniaturesYOffset.roundToPx()) }
+                        .zIndex(if (isCurrentRow && VodDataCache.contextMenuOpen.value) 2f else 0f)  // Figma: kafel selected NAD opisem
+                    .offset { IntOffset(0, miniaturesYOffset.roundToPx()) }
                         .padding(start = sx(120)),
                     horizontalArrangement = Arrangement.spacedBy(sx(20))
                 ) {
@@ -14043,10 +14049,9 @@ fun TelewizjaUnifiedChannelRow(
                                 tab = "TELEWIZJA",  // sectionId tu = nazwa wiersza
                                 firstInRow = colIndex == 0,
                                 placement = com.uxellence.tv.v3.components.LongPressHint.Placement(
-                                    anchorX = sx(380 + 104 - 176),
+                                    anchorX = sx(380),
                                     anchorTopY = sy(TELEWIZJA_FIXED_FOCUS_Y + 208 + 60),
-                                    caretCenterX = sx(176),
-                                    width = sx(352)
+                                    caretCenterX = sx(104)
                                 )
                             )
                             // ⭐ Each item gets its own FocusRequester (from map or new) - like APLIKACJE
@@ -14099,7 +14104,8 @@ fun TelewizjaUnifiedChannelRow(
                 LazyRow(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .offset { IntOffset(0, miniaturesYOffset.roundToPx()) },
+                        .zIndex(if (isCurrentRow && VodDataCache.contextMenuOpen.value) 2f else 0f)  // Figma: kafel selected NAD opisem
+                    .offset { IntOffset(0, miniaturesYOffset.roundToPx()) },
                     state = lazyListState,
                     contentPadding = PaddingValues(start = sx(380), end = sx(20)),
                     horizontalArrangement = Arrangement.spacedBy(sx(12))  // Tighter spacing like app-icons
@@ -14258,7 +14264,8 @@ fun TelewizjaUnifiedChannelRow(
                 LazyRow(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .offset { IntOffset(0, miniaturesYOffset.roundToPx()) },
+                        .zIndex(if (isCurrentRow && VodDataCache.contextMenuOpen.value) 2f else 0f)  // Figma: kafel selected NAD opisem
+                    .offset { IntOffset(0, miniaturesYOffset.roundToPx()) },
                     state = lazyListState,
                     contentPadding = PaddingValues(start = sx(380), end = sx(20)),
                     horizontalArrangement = Arrangement.spacedBy(sx(20))
@@ -14298,7 +14305,8 @@ fun TelewizjaUnifiedChannelRow(
                 LazyRow(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .offset { IntOffset(0, miniaturesYOffset.roundToPx()) },
+                        .zIndex(if (isCurrentRow && VodDataCache.contextMenuOpen.value) 2f else 0f)  // Figma: kafel selected NAD opisem
+                    .offset { IntOffset(0, miniaturesYOffset.roundToPx()) },
                     state = lazyListState,
                     contentPadding = PaddingValues(start = sx(380), end = sx(20)),
                     horizontalArrangement = Arrangement.spacedBy(sx(20))
@@ -14400,7 +14408,8 @@ fun TelewizjaUnifiedChannelRow(
                     LazyRow(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .offset { IntOffset(0, miniaturesYOffset.roundToPx()) },
+                            .zIndex(if (isCurrentRow && VodDataCache.contextMenuOpen.value) 2f else 0f)  // Figma: kafel selected NAD opisem
+                    .offset { IntOffset(0, miniaturesYOffset.roundToPx()) },
                         state = lazyListState,
                         contentPadding = PaddingValues(start = sx(380), end = sx(20)),
                         horizontalArrangement = Arrangement.spacedBy(sx(20))
@@ -14415,11 +14424,11 @@ fun TelewizjaUnifiedChannelRow(
                                 key = "tv:prog:$rowIndex:$colIndex:${vodContent.title}",
                                 tab = "TELEWIZJA",  // sectionId tu = nazwa wiersza
                                 firstInRow = colIndex == 0,
+                                // Figma (Popularne teraz_tooltip): 24 px pod ramką fokusu
                                 placement = com.uxellence.tv.v3.components.LongPressHint.Placement(
-                                    anchorX = sx(380 + 184 - 176),
-                                    anchorTopY = sy(TELEWIZJA_FIXED_FOCUS_Y + 290 + 207 + 12),
-                                    caretCenterX = sx(176),
-                                    width = sx(352)
+                                    anchorX = sx(380),
+                                    anchorTopY = sy(TELEWIZJA_FIXED_FOCUS_Y + 290 + 104 + 127 + 24),
+                                    caretCenterX = sx(224)
                                 )
                             )
                             // Focus window — patrz collection-slider (FR na widocznej karcie)
@@ -14520,7 +14529,8 @@ fun TelewizjaUnifiedChannelRow(
 
                         Text(
                             text = firstVisibleContent.description,
-                            color = Color(0xFFEEEEEE),
+                            // Figma: przy otwartym menu opis wygaszony do 40%
+                            color = Color(0xFFEEEEEE).copy(alpha = if (isCurrentRow && VodDataCache.contextMenuOpen.value) 0.4f else 1f),
                             fontSize = (28 * (sy(1).value / 1.dp.value)).sp,
                             fontWeight = FontWeight.Medium,
                             lineHeight = (28 * 1.5f * (sy(1).value / 1.dp.value)).sp,
@@ -15637,7 +15647,7 @@ private fun VodWithChannels(
             .focusable()
     ) {
         VodLayoutWithSlider(
-            focusedRowLift = if (kinoCtxItem != null) 190 else 0,
+            focusedRowLift = 0,  // Figma: przy menu PO LEWEJ plakat zostaje na miejscu
             focusedRowIndex = focusedRowIndex,
             focusedColIndex = focusedColIndex,
             channels = channels,
@@ -15675,11 +15685,12 @@ private fun VodWithChannels(
             key = kinoHintItem?.let { "kino:$focusedRowIndex:${kinoFirstVisible + focusedColIndex}:${it.title}" },
             tab = globalFocusState.value.sectionId,
             firstInRow = focusedColIndex == 0 && kinoFirstVisible == 0,
+            // Figma (TVOD tooltip Position=right): po lewej plakatu, czubek 23 px od ramki
             placement = com.uxellence.tv.v3.components.LongPressHint.Placement(
-                anchorX = sx(380 + 100 - 176),
-                anchorTopY = sy(VOD_FIXED_FOCUS_Y + 290 + 280 + 12),
-                caretCenterX = sx(176),
-                width = sx(352)
+                anchorX = sx(380 - 23),
+                anchorTopY = sy(VOD_FIXED_FOCUS_Y + 290 - 18 + 96),
+                caretCenterX = sx(0),
+                side = com.uxellence.tv.v3.components.ContextMenuSide.LEFT
             )
         )
 
@@ -15716,28 +15727,31 @@ private fun VodWithChannels(
                         )
                     }
                 },
-                com.uxellence.tv.v3.components.ThumbnailMenuItem("Więcej informacji") { openKinoDetail(item) },
-                com.uxellence.tv.v3.components.ThumbnailMenuItem(
-                    if (onList) "Usuń z listy" else "Dodaj Do obejrzenia"
-                ) {
-                    com.uxellence.tv.v3.watchlist.WatchlistManager.toggle(item.title, context)
-                },
-                com.uxellence.tv.v3.components.ThumbnailMenuItem("Zobacz zwiastun") {
+                // Kolejność wg Figmy „Menu kontekstowe” (TVOD): Oglądaj / Zwiastun /
+                // Dodaj Do obejrzenia / Więcej informacji
+                com.uxellence.tv.v3.components.ThumbnailMenuItem("Zwiastun") {
                     android.widget.Toast.makeText(
                         context, "Zwiastun: ${item.title} (atrapa)", android.widget.Toast.LENGTH_SHORT
                     ).show()
-                }
+                },
+                com.uxellence.tv.v3.components.ThumbnailMenuItem(
+                    if (onList) "Usuń z listy Do obejrzenia" else "Dodaj Do obejrzenia"
+                ) {
+                    com.uxellence.tv.v3.watchlist.WatchlistManager.toggle(item.title, context)
+                },
+                com.uxellence.tv.v3.components.ThumbnailMenuItem("Więcej informacji") { openKinoDetail(item) }
             )
             com.uxellence.tv.v3.components.ThumbnailContextMenu(
                 items = menuItems,
-                // POD plakatem, wyśrodkowane (plakat x=380..580): wiersz przy otwartym
-                // menu podjeżdża o 190 (focusedRowLift), więc plakat kończy się na
-                // 340+290-190+280 = 720 — menu (~290) mieści się nad dolną krawędzią
-                anchorX = sx(380 + 100 - 176),
-                anchorTopY = sy(VOD_FIXED_FOCUS_Y + 290 - 190 + 280 + 12),
-                caretCenterX = sx(176),
-                menuWidth = sx(352),
+                // Figma (TVOD): menu PO LEWEJ plakatu, karetka ostrzem w prawo 24 px od
+                // ramki fokusu (ramka x=380, góra 340+290-18=612); body zaczyna się 120 px
+                // pod górą ramki, karetka na wysokości 1. pozycji. Plakat NIE podjeżdża.
+                anchorX = sx(380 - 24),
+                anchorTopY = sy(VOD_FIXED_FOCUS_Y + 290 - 18 + 120),
+                caretCenterX = sx(0),
+                menuWidth = sx(0),
                 showCaret = true,
+                side = com.uxellence.tv.v3.components.ContextMenuSide.LEFT,
                 onDismiss = {
                     kinoCtxItem = null
                     // Fokus wraca na KONTENER (lekcja #11) — handler znów dostaje
@@ -18966,9 +18980,11 @@ private fun ContentCard(
             }
             .clip(RoundedCornerShape(sx(12)))
             .then(
+                // Figma „Menu kontekstowe”: przy otwartym menu kafel w stanie selected
+                // (biała ramka 2 px) zamiast aqua fokusu
                 if (isFocused) Modifier.border(
-                    width = (6 * sx(1).value / 1.dp.value).dp,
-                    color = Color(0xFF5AECD3),
+                    width = if (VodDataCache.contextMenuOpen.value) sx(2) else (6 * sx(1).value / 1.dp.value).dp,
+                    color = if (VodDataCache.contextMenuOpen.value) Color(0xFFEEEEEE) else Color(0xFF5AECD3),
                     shape = RoundedCornerShape(sx(12))
                 ) else Modifier
             )
@@ -20522,8 +20538,8 @@ private fun VodContentCard(
                 .height(sy(280))
                 .clip(RoundedCornerShape(sx(12)))
                 .border(
-                    width = if (isFocused) (6 * sx(1).value / 1.dp.value).dp else 0.dp,
-                    color = if (isFocused) Color(0xFF5AECD3) else Color.Transparent,
+                    width = if (isFocused) (if (VodDataCache.contextMenuOpen.value) sx(2) else (6 * sx(1).value / 1.dp.value).dp) else 0.dp,  // menu otwarte → selected 2 px
+                    color = if (isFocused) (if (VodDataCache.contextMenuOpen.value) Color(0xFFEEEEEE) else Color(0xFF5AECD3)) else Color.Transparent,
                     shape = RoundedCornerShape(sx(12))
                 )
         ) {
@@ -20721,8 +20737,8 @@ private fun Top10ContentCard(
                     .height(sy(280))
                     .clip(RoundedCornerShape(sx(12)))
                     .border(
-                        width = if (isFocused) (6 * sx(1).value / 1.dp.value).dp else 0.dp,
-                        color = if (isFocused) Color(0xFF5AECD3) else Color.Transparent,
+                        width = if (isFocused) (if (VodDataCache.contextMenuOpen.value) sx(2) else (6 * sx(1).value / 1.dp.value).dp) else 0.dp,  // menu otwarte → selected 2 px
+                        color = if (isFocused) (if (VodDataCache.contextMenuOpen.value) Color(0xFFEEEEEE) else Color(0xFF5AECD3)) else Color.Transparent,
                         shape = RoundedCornerShape(sx(12))
                     )
             ) {
@@ -22017,11 +22033,11 @@ private fun WideoChannelsScreen(
             key = wideoHintItem?.let { "wideo:$focusedRowIndex:$wideoFirstVisible:${it.title}" },
             tab = globalFocusState.value.sectionId,
             firstInRow = wideoFirstVisible == 0,
+            // Figma (Wideo_tooltip): czubek karetki 24 px pod ramką fokusu, środek kafla
             placement = com.uxellence.tv.v3.components.LongPressHint.Placement(
-                anchorX = sx(380 + 184 - 176),
-                anchorTopY = sy(340 + 290 + 207 + 12),
-                caretCenterX = sx(176),
-                width = sx(352)
+                anchorX = sx(380),
+                anchorTopY = sy(340 + 290 + 104 + 127 + 24),
+                caretCenterX = sx(224)
             )
         )
 
@@ -22059,10 +22075,13 @@ private fun WideoChannelsScreen(
             )
             com.uxellence.tv.v3.components.ThumbnailContextMenu(
                 items = menuItems,
-                anchorX = sx(380 + 184 - 176),
-                anchorTopY = sy(340 + 290 + 207 + 12),
-                caretCenterX = sx(176),
-                menuWidth = sx(352),
+                // Figma (Wideo): kafel w stanie selected podjeżdża o 104 (dół ramki
+                // 340+290+104+127-104 = 757), karetka 16 px pod nim, wyśrodkowana na kaflu
+                // (kafel 368 × skala 1.22 od lewej krawędzi x=380 → środek 380+224)
+                anchorX = sx(380),
+                anchorTopY = sy(340 + 290 + 127 + 16),
+                caretCenterX = sx(224),
+                menuWidth = sx(0),
                 onDismiss = {
                     wideoCtxItem = null
                     try { rootBoxFocusRequester.requestFocus() } catch (_: Exception) {}
@@ -22499,7 +22518,8 @@ fun WideoUnifiedChannelRow(
     Box(modifier = Modifier.fillMaxWidth()) {
         val isMiniaturesOnScreen = isCurrentRow && focusedColIndex >= 0
         val miniaturesYOffset by animateDpAsState(
-            targetValue = if (!isShortcutsV3 && isMiniaturesOnScreen) sy(290) else sy(0),
+            // Menu kontekstowe otwarte (Figma): kafel w stanie selected podjeżdża o 104
+            targetValue = if (!isShortcutsV3 && isMiniaturesOnScreen) sy(if (isCurrentRow && VodDataCache.contextMenuOpen.value) 290 - 104 else 290) else sy(0),
             animationSpec = tween(durationMillis = 350, easing = androidx.compose.animation.core.EaseInOutCubic),
             label = "wideo_miniatures_y_offset_$rowIndex"
         )
@@ -22513,6 +22533,7 @@ fun WideoUnifiedChannelRow(
             LazyRow(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .zIndex(if (isCurrentRow && VodDataCache.contextMenuOpen.value) 2f else 0f)  // Figma: kafel selected NAD opisem
                     .offset { IntOffset(0, miniaturesYOffset.roundToPx()) },
                 state = lazyListState,
                 contentPadding = PaddingValues(start = sx(380), end = sx(20)),
@@ -22572,6 +22593,7 @@ fun WideoUnifiedChannelRow(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(sy(80))                                       // chip height per Figma
+                    .zIndex(if (isCurrentRow && VodDataCache.contextMenuOpen.value) 2f else 0f)  // Figma: kafel selected NAD opisem
                     .offset { IntOffset(0, miniaturesYOffset.roundToPx()) },
                 contentPadding = PaddingValues(start = sx(80), end = sx(20)),
                 horizontalArrangement = Arrangement.spacedBy(sx(24)),     // 24px gap (same as KINO_PLAY)
@@ -22636,7 +22658,8 @@ fun WideoUnifiedChannelRow(
 
                         Text(
                             text = firstVisibleContent.description,
-                            color = Color(0xFFEEEEEE),
+                            // Figma: przy otwartym menu opis wygaszony do 40%
+                            color = Color(0xFFEEEEEE).copy(alpha = if (isCurrentRow && VodDataCache.contextMenuOpen.value) 0.4f else 1f),
                             fontSize = (28 * (sy(1).value / 1.dp.value)).sp,
                             fontWeight = FontWeight.Medium,
                             lineHeight = (28 * 1.43f * (sy(1).value / 1.dp.value)).sp,

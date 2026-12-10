@@ -9,6 +9,7 @@ import android.os.SystemClock
 import android.util.Log
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,6 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.sp
@@ -72,7 +74,18 @@ object LongPressHint {
     private const val PREFS = "long_press_hint"
     private const val KEY_TIME_OFFSET = "dev_time_offset_ms"
 
-    data class Placement(val anchorX: Dp, val anchorTopY: Dp, val caretCenterX: Dp, val width: Dp)
+    /**
+     * Pozycja dymka (te same zasady co [ThumbnailContextMenu]):
+     * BELOW — środek karetki = anchorX + caretCenterX, czubek karetki na anchorTopY;
+     * LEFT — dymek po lewej kafla, anchorX = czubek karetki, anchorTopY = góra dymka.
+     */
+    data class Placement(
+        val anchorX: Dp,
+        val anchorTopY: Dp,
+        val caretCenterX: Dp,
+        val width: Dp = Dp.Unspecified,
+        val side: ContextMenuSide = ContextMenuSide.BELOW
+    )
 
     private data class Target(val key: String, val tab: String, val firstInRow: Boolean, val placement: Placement)
 
@@ -328,43 +341,62 @@ fun LongPressHintOverlay(sx: (Int) -> Dp, sy: (Int) -> Dp) {
         )
         return
     }
-    // v2: biały dymek z karetką wskazującą kafel; karetka w miejscu karetki menu
-    val boxW = sx(760)
+    // v2: tooltip wg Figmy „Menu kontekstowe” (komponent tooltip, Variant=remote):
+    // box 297×128 #EEEEEE r8, 2 linie wyśrodkowane (Bold 24/32 #48227C), przycisk OK 48 px
+    // #4F4F4F, cień czarny 80% 20/20 blur 48, karetka 40×20 (BELOW) / 20×40 (LEFT)
+    val edge = sx(24)
+    val parts = text.split(" OK ", limit = 2)
     Box(
         modifier = Modifier
             .zIndex(205f)
-            .offset(x = p.anchorX + p.caretCenterX - boxW / 2, y = p.anchorTopY)
-            .width(boxW),
-        contentAlignment = Alignment.TopCenter
-    ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Canvas(modifier = Modifier.size(sx(28), sy(14))) {
-                val path = Path().apply {
-                    moveTo(size.width / 2f, 0f)
-                    lineTo(size.width, size.height)
-                    lineTo(0f, size.height)
-                    close()
+            .layout { measurable, constraints ->
+                val pl = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
+                val x = when (p.side) {
+                    ContextMenuSide.BELOW -> ((p.anchorX + p.caretCenterX).roundToPx() - pl.width / 2)
+                        .coerceIn(edge.roundToPx(), (constraints.maxWidth - edge.roundToPx() - pl.width).coerceAtLeast(edge.roundToPx()))
+                    ContextMenuSide.LEFT -> (p.anchorX.roundToPx() - pl.width).coerceAtLeast(edge.roundToPx())
                 }
-                drawPath(path, Color(0xFFEEEEEE))
+                layout(constraints.maxWidth, constraints.maxHeight) { pl.place(x, p.anchorTopY.roundToPx()) }
             }
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(sx(8)),
+    ) {
+        val box: @Composable () -> Unit = {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier
-                    .background(Color(0xFFEEEEEE), RoundedCornerShape(sx(16)))
-                    .padding(horizontal = sx(28), vertical = sy(16))
+                    .width(sx(297))
+                    .menuShadow(sx, sy, alpha = 0.8f)
+                    .background(Color(0xFFEEEEEE), RoundedCornerShape(sx(8)))
+                    .padding(horizontal = sx(28), vertical = sy(24))
             ) {
-                // „OK” w tekście z BE zamieniamy na plakietkę przycisku pilota
-                val parts = text.split(" OK ", limit = 2)
-                HintText(parts[0], sy)
-                if (parts.size == 2) {
-                    Box(
-                        modifier = Modifier.size(sx(34)).background(Color(0xFF111111), CircleShape),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text("OK", color = Color(0xFFEEEEEE), fontSize = sy(14).value.sp, fontWeight = FontWeight.Bold)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(sx(8))) {
+                    HintText(parts[0], sy)
+                    if (parts.size == 2) {
+                        Box(
+                            modifier = Modifier
+                                .size(sx(48))
+                                .background(Color(0xFF4F4F4F), CircleShape)
+                                .border(sx(1), Color(0xCC000000), CircleShape),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text("OK", color = Color(0xFFEEEEEE), fontSize = sy(20).value.sp, fontWeight = FontWeight.Medium)
+                        }
                     }
-                    HintText(parts[1], sy)
+                }
+                if (parts.size == 2) HintText(parts[1], sy)
+            }
+        }
+        val caretColor = Color(0xFFEEEEEE)
+        when (p.side) {
+            ContextMenuSide.BELOW -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Canvas(modifier = Modifier.size(sx(40), sy(20))) {
+                    drawPath(Path().apply { moveTo(size.width / 2f, 0f); lineTo(size.width, size.height); lineTo(0f, size.height); close() }, caretColor)
+                }
+                box()
+            }
+            ContextMenuSide.LEFT -> Row {
+                box()
+                Canvas(modifier = Modifier.padding(top = sy(44)).size(sx(20), sy(40))) {
+                    drawPath(Path().apply { moveTo(size.width, size.height / 2f); lineTo(0f, size.height); lineTo(0f, 0f); close() }, caretColor)
                 }
             }
         }
@@ -373,5 +405,8 @@ fun LongPressHintOverlay(sx: (Int) -> Dp, sy: (Int) -> Dp) {
 
 @Composable
 private fun HintText(text: String, sy: (Int) -> Dp) {
-    Text(text, color = Color(0xFF48227C), fontSize = sy(24).value.sp, fontWeight = FontWeight.Bold)
+    Text(
+        text.trim(), color = Color(0xFF48227C), fontSize = sy(24).value.sp, fontWeight = FontWeight.Bold,
+        lineHeight = sy(32).value.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center
+    )
 }

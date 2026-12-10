@@ -64,3 +64,22 @@ przytrzymaj OK = menu · góra/dół = pozycje · lewo/prawo = kolejny/poprzedni
 - **BACK w Compose overlay = `BackHandler`**, nie `onKeyEvent` (inaczej apka wychodzi).
 - **Łap fokus natychmiast, nie czyść go** — `clearFocus` + opóźniony `requestFocus` = przeciek klawiszy w luce + mignięcie przy zamknięciu.
 - **Long-press = `repeatCount>0`** (wzorzec z SearchScreen, testowalny `--longpress`); klik przenieś na KeyUp z flagą `pressActive`, by wejście na ekran nie odpalało akcji.
+
+## Aktualizacja 2026-12-10 — wygląd i pozycja wg Figmy „Menu kontekstowe”
+
+Źródło: Figma `4TBVNeUAPEE6ZKcuhxzlx4` (strona „Menu kontekstowe”, sekcje VOD/TVOD/Telewizja),
+komponenty `context_menu` i `tooltip` z biblioteki 📺 BOX_Design system.
+
+- **Wygląd**: #EEEEEE r8 p8 gap8, pozycje 60 px r4 z tekstem wyśrodkowanym (Bold 24, #48227C),
+  **bez ikon**, fokus = aqua #5FEDD4, cień czarny 60% 20/20 blur 48, karetka 40×24 (nachodzi 6 px),
+  szerokość wg treści (hug).
+- **Pozycja** (`ContextMenuSide`): `BELOW` — pod kaflem poziomym/kanałem, karetka na środku kafla
+  (`anchorX + caretCenterX`), czubek na `anchorTopY`; `LEFT` — po lewej plakatu Kino Play
+  (`anchorX` = czubek karetki, `anchorTopY` = góra body, karetka przy 1. pozycji).
+- **Kafel przy otwartym menu** (`VodDataCache.contextMenuOpen`): ramka selected biała 2 px zamiast
+  aqua; w Wideo/Telewizji taśma podjeżdża o 104 i leży NAD opisem (zIndex), opis wygaszony do 40%;
+  plakat Kino Play zostaje na miejscu (wcześniej wiersz podjeżdżał o 190).
+  ⚠️ Odstępstwo: w Figmie podjeżdża tylko wybrany kafel — u nas cała taśma, bo LazyRow przycina
+  pojedynczy kafel wysunięty w pionie.
+- **Podpowiedź** (`LongPressHintOverlay`): tooltip 297×128, 2 linie, przycisk OK 48 px #4F4F4F,
+  cień 80%; pod kaflem 24 px pod ramką fokusu albo (Kino Play) po lewej plakatu.
