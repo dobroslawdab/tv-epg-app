@@ -10297,7 +10297,9 @@ private const val MOJE_FIXED_FOCUS_Y = 260 // Focused channel always at this hei
 private const val MOJE_HEADER_ROW_HEIGHT = 104 // Figma: nagłówek 80 px + odstęp 24 px
 // Horizontal miniatures (Oglądaj dalej, Nagrania, Do obejrzenia) - small spacing
 private const val MOJE_HORIZONTAL_NORMAL_ROW_HEIGHT = 232 // Figma: kafel 208 px + odstęp 24 px
-private const val MOJE_HORIZONTAL_EXPANDED_ROW_HEIGHT = 522 // 232 + miniatures (290px)
+// 232 + miniatures (290px) + 24: miniatura w fokusie rośnie ×1.22 (208 → 254, +23 px
+// w dół od środka), więc wiersz poniżej odsuwamy o tyle, żeby został odstęp ~24 px
+private const val MOJE_HORIZONTAL_EXPANDED_ROW_HEIGHT = 546
 // Vertical posters (Pakiety, Wypożyczone) - large spacing
 private const val MOJE_VERTICAL_NORMAL_ROW_HEIGHT = 346 // CategoryIcon (216px) + spacing (130px)
 private const val MOJE_VERTICAL_EXPANDED_ROW_HEIGHT = 636 // CategoryIcon (216px) + miniatures (290px) + spacing (130px)
