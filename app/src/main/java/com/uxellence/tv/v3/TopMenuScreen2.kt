@@ -10125,7 +10125,9 @@ fun MojeUnifiedChannelRow(
             if (firstVisibleContent != null) {
                 Box(
                     modifier = Modifier
-                        .offset(x = sx(418), y = sy(0))
+                        // −24: miniatura w fokusie rośnie ×1.22 także w górę (~23 px),
+                        // więc opis podnosimy, żeby nad kartą został odstęp ~24 px
+                        .offset(x = sx(418), y = sy(-24))
                         .width(sx(1500))
                 ) {
                     Column(
@@ -10861,6 +10863,16 @@ fun handleMojeChannelsNavigation(
             // Special handling for "Skróty" - only 1 item, nowhere to go
             if (currentChannel == "Skróty" && focusedColIndex == 0) {
                 return true  // Consume event, do nothing (single shortcut)
+            }
+
+            // Pusty "Do obejrzenia"/"Wypożyczone" = banner bez elementów do fokusu.
+            // Bez tej blokady fokus "wchodził" w nieistniejącą treść: znikała ramka,
+            // a wiersz poniżej odsuwał się jak przy powiększonej miniaturze.
+            if (focusedColIndex == -1 &&
+                currentChannel in listOf("Do obejrzenia", "Wypożyczone") &&
+                gridContent[currentChannel].isNullOrEmpty()
+            ) {
+                return true
             }
 
             // "Moja lista kanałów" — direct focus model. From CategoryIcon (-1)
