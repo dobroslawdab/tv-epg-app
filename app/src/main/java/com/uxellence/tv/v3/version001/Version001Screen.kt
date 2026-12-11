@@ -48,6 +48,7 @@ import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import coil.compose.AsyncImage
 import com.uxellence.tv.v3.ui.theme.figmaRadialBackground
 import android.content.Context
@@ -665,7 +666,12 @@ fun CategoryIcon(
     cornerRadiusOverride: Dp? = null,       // optional override (np. 12dp jak na AppIconCard)
     iconTextSpacingOverride: Dp? = null,    // optional override (np. 8 zamiast 16)
     okPromptAfterDelay: Boolean = false,    // gdy true: po 2s fokusa pokaż kółko OK + label
-    okPromptLabel: String = ""              // tekst pod kółkiem OK (np. "Wszystkie aplikacje")
+    okPromptLabel: String = "",             // tekst pod kółkiem OK (np. "Wszystkie aplikacje")
+    // Styl Figmy BOX ("Main menu item", MOJE): stałe tło kafla + aqua ring
+    // rysowany NA ZEWNĄTRZ kafla (nie zmienia rozmiaru ani pozycji w wierszu).
+    backgroundColorOverride: Color? = null, // np. #00000033 — zawsze, niezależnie od fokusu
+    outsideFocusBorderPx: Int? = null,      // np. 8 — ring na zewnątrz zamiast 6 px w środku
+    iconSizeOverride: Dp? = null            // np. 48 zamiast 68
 ) {
     // Rozmiary z Figma
     val containerWidth = containerWidthOverride ?: sx(240)
@@ -697,7 +703,22 @@ fun CategoryIcon(
             .width(containerWidth) // 240 z Figma
             .height(containerHeight) // 216 z Figma
             .then(
-                if (isFocused) {
+                if (isFocused && outsideFocusBorderPx != null) {
+                    // Ring na zewnątrz: rysowany przed clip, więc nie jest przycinany
+                    val ringPx = sx(outsideFocusBorderPx)
+                    val innerRadius = cornerRadiusOverride ?: sx(4)
+                    Modifier.drawBehind {
+                        val w = ringPx.toPx()
+                        val r = innerRadius.toPx() + w / 2f
+                        drawRoundRect(
+                            color = borderColor,
+                            topLeft = androidx.compose.ui.geometry.Offset(-w / 2f, -w / 2f),
+                            size = androidx.compose.ui.geometry.Size(size.width + w, size.height + w),
+                            cornerRadius = androidx.compose.ui.geometry.CornerRadius(r, r),
+                            style = androidx.compose.ui.graphics.drawscope.Stroke(width = w)
+                        )
+                    }
+                } else if (isFocused) {
                     Modifier.border(
                         width = (6 * sx(1).value / 1.dp.value).dp, // border width: 6 z Figma
                         color = borderColor,
@@ -709,7 +730,9 @@ fun CategoryIcon(
             )
             .clip(cornerShape)
             .then(
-                if (showBackgroundWhenFocused) {
+                if (backgroundColorOverride != null) {
+                    Modifier.background(backgroundColorOverride)
+                } else if (showBackgroundWhenFocused) {
                     if (isFocused) {
                         Modifier.background(Color(0x4D000000)) // rgba(0, 0, 0, 0.30) - focused
                     } else {
@@ -762,7 +785,7 @@ fun CategoryIcon(
                     ) { isOk ->
                         Box(
                             modifier = Modifier
-                                .size(sx(96))
+                                .size(iconSizeOverride ?: sx(96))
                                 .clip(RoundedCornerShape(sx(8))),
                             contentAlignment = Alignment.Center
                         ) {
@@ -793,7 +816,7 @@ fun CategoryIcon(
                                     Icon(
                                         painter = painterResource(id = logoDrawableId),
                                         contentDescription = text,
-                                        modifier = Modifier.size(sx(68)),
+                                        modifier = Modifier.size(iconSizeOverride ?: sx(68)),
                                         tint = Color.Unspecified
                                     )
                                 }

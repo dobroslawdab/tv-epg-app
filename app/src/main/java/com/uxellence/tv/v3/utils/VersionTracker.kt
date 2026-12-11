@@ -201,7 +201,8 @@ object VersionTracker {
      */
     fun getNagraniaVersion(context: Context): String {
         return getPreferences(context)
-            .getString(KEY_NAGRANIA_VERSION, "v1") ?: "v1"
+            // Domyślnie v4 — układ „Moje” z Figmy BOX (9001:50200)
+            .getString(KEY_NAGRANIA_VERSION, "v4") ?: "v4"
     }
 
     /**

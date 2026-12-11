@@ -1204,14 +1204,16 @@ private fun ChannelListCard(
     sx: (Int) -> androidx.compose.ui.unit.Dp,
     sy: (Int) -> androidx.compose.ui.unit.Dp,
     displayNumber: Int? = null,  // Custom number to display (null = use channel.channelNumber)
-    useZeroPadding: Boolean = true  // true = "01", false = "1"
+    useZeroPadding: Boolean = true,  // true = "01", false = "1"
+    // Figma BOX „channel_list_card” (MOJE): tło container-content #00000099
+    figmaBoxStyle: Boolean = false
 ) {
     var channelCardLongHandled by remember { mutableStateOf(false) }
     Column(
         modifier = Modifier
             .size(sx(TELEWIZJA_CHANNEL_LIST_CARD_WIDTH), sy(TELEWIZJA_CHANNEL_LIST_CARD_HEIGHT))  // Figma: 208x208
             .clip(RoundedCornerShape(sx(12)))
-            .background(Color(0xFF000000).copy(alpha = if (isFocused) 0.3f else 0.1f))  // Black with 0.1/0.3 opacity (like WIDEO)
+            .background(Color(0xFF000000).copy(alpha = if (figmaBoxStyle) 0.6f else if (isFocused) 0.3f else 0.1f))  // Black with 0.1/0.3 opacity (like WIDEO)
             .border(
                 // menu kontekstowe otwarte → selected (biała ramka 2 px), wg Figmy
                 width = if (isFocused) (if (VodDataCache.contextMenuOpen.value) sx(2) else sx(4)) else 0.dp,
@@ -9382,14 +9384,18 @@ fun StorageCounterHeader(
             .padding(end = sx(120))  // Right padding for alignment
     ) {
         if (sectionTitle.isNotBlank()) {
+            // Figma BOX „nagłówek sekcji”: Manrope Bold 32/48, ls 0.64, pt 24, x = 98
             Text(
                 text = sectionTitle,
                 fontSize = (32 * (sy(1).value / 1.dp.value)).sp,
-                fontWeight = FontWeight.Medium,
+                fontWeight = FontWeight.Bold,
+                fontFamily = ManropeFamily,
+                lineHeight = (48 * (sy(1).value / 1.dp.value)).sp,
+                letterSpacing = (0.64 * (sy(1).value / 1.dp.value)).sp,
                 color = Color(0xFFEEEEEE),
                 modifier = Modifier
-                    .align(Alignment.CenterStart)
-                    .padding(start = sx(120))   // ta sama kolumna co CategoryIcony
+                    .align(Alignment.TopStart)
+                    .padding(start = sx(98), top = sy(24))   // ta sama kolumna co CategoryIcony
             )
         }
 
@@ -9567,6 +9573,15 @@ fun MojeChannelRowsLayout(
     onNavigateToRecordingsGrid: (title: String, sourceSection: String) -> Unit = { _, _ -> },
     onNavigateToMovieDetail: (VodSlideData) -> Unit = {}  // ENTER on a rented poster → MovieDetail
 ) {
+    // Figma BOX: cała zakładka w Manrope — Text bez własnego fontFamily dziedziczy
+    // go z LocalTextStyle (także CategoryIcon, StorageInfoPanel, karty)
+    val mojeEmptyRows = remember(channels, gridContent) {
+        channels.filter { gridContent[it].isNullOrEmpty() }.toSet()
+    }
+    androidx.compose.runtime.CompositionLocalProvider(
+        androidx.compose.material3.LocalTextStyle provides
+            androidx.compose.material3.LocalTextStyle.current.copy(fontFamily = ManropeFamily)
+    ) {
     Box(modifier = Modifier.fillMaxSize()) {
         repeat(channels.size) { rowIndex ->
             val channelName = channels[rowIndex]
@@ -9579,7 +9594,8 @@ fun MojeChannelRowsLayout(
                 focusedRowIndex = focusedRowIndex,
                 focusedColIndex = focusedColIndex,
                 channels = channels,
-                sy = sy
+                sy = sy,
+                emptyRows = mojeEmptyRows
             )
 
             val channelYOffset by animateDpAsState(
@@ -9629,7 +9645,8 @@ fun MojeChannelRowsLayout(
                 focusedRowIndex = focusedRowIndex,
                 focusedColIndex = focusedColIndex,
                 channels = channels,
-                sy = sy
+                sy = sy,
+                emptyRows = mojeEmptyRows
             )
             val lastChannelHeight = if (focusedRowIndex == lastChannelIndex && focusedColIndex >= 0) {
                 sy(MOJE_HORIZONTAL_EXPANDED_ROW_HEIGHT)
@@ -9638,7 +9655,7 @@ fun MojeChannelRowsLayout(
             }
 
             val textYOffset by animateDpAsState(
-                targetValue = lastChannelY + lastChannelHeight + sy(80),
+                targetValue = lastChannelY + lastChannelHeight + sy(124),  // Figma „Info back to top”
                 animationSpec = tween(durationMillis = 500),
                 label = "moje_bottom_text_y_offset"
             )
@@ -9692,6 +9709,7 @@ fun MojeChannelRowsLayout(
             }
         }
     }
+    }  // CompositionLocalProvider (Manrope)
 }
 
 // Faza 4: Simplified row - no sub-channel parameters
@@ -9776,11 +9794,12 @@ fun MojeUnifiedChannelRow(
             // pokazujemy dokładnie tak jak w widoku zarządzania (ten sam
             // StorageInfoPanel z "Dokup przestrzeń"), żeby oba miejsca wyglądały
             // spójnie i żeby dokupienie było dostępne bez wchodzenia w grid.
+            // Figma BOX: treść od x=418 (kafel 240 + 80), szerokość 1320, odstęp 20
             Row(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = sx(400), end = sx(120)),
-                horizontalArrangement = Arrangement.spacedBy(sx(40)),
+                    .padding(start = sx(418))
+                    .width(sx(1320)),
+                horizontalArrangement = Arrangement.spacedBy(sx(20)),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 MojeManageRecordingsButton(
@@ -9810,6 +9829,7 @@ fun MojeUnifiedChannelRow(
                     sx = sx,
                     sy = sy,
                     scaleY = sy(1).value / 1.dp.value,
+                    figmaBoxStyle = true,
                     modifier = Modifier.weight(1f)
                 )
             }
@@ -9891,8 +9911,8 @@ fun MojeUnifiedChannelRow(
             LazyRow(
                 modifier = Modifier.fillMaxWidth(),
                 state = lazyListState,
-                contentPadding = PaddingValues(start = sx(380), end = sx(20)),
-                horizontalArrangement = Arrangement.spacedBy(sx(12))  // Same as TELEWIZJA
+                contentPadding = PaddingValues(start = sx(418), end = sx(20)),  // Figma BOX: x = 418
+                horizontalArrangement = Arrangement.spacedBy(sx(20))  // Figma BOX: 20 px
             ) {
                 items(tvChannels.size) { colIndex ->
                     val channel = tvChannels[colIndex]
@@ -9913,7 +9933,8 @@ fun MojeUnifiedChannelRow(
                         sx = sx,
                         sy = sy,
                         displayNumber = colIndex + 1,  // Position 1-9
-                        useZeroPadding = true  // 01-09
+                        useZeroPadding = true,  // 01-09
+                        figmaBoxStyle = true
                     )
                 }
 
@@ -9933,14 +9954,15 @@ fun MojeUnifiedChannelRow(
             // unfocused row (208dp) so the spacing system between channels works
             // unchanged.
             val emptyStateText = if (channel == "Wypożyczone") {
-                "Oglądaj filmy wypożyczone w Kinie Play"
+                "Oglądaj filmy wypożyczone w KINIE PLAY."
             } else {
-                "Dodaj filmy do listy do obejrzenia"
+                "Dodaj filmy do listy do obejrzenia."
             }
+            // Figma BOX: banner od x = 418, 1320 × 208
             Box(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = sx(380), end = sx(80))
+                    .padding(start = sx(418))
+                    .width(sx(1320))
                     .height(sy(208))
                     .clip(RoundedCornerShape(sx(16)))
                     .background(
@@ -9977,7 +9999,7 @@ fun MojeUnifiedChannelRow(
                 .fillMaxWidth()
                 .offset { IntOffset(0, miniaturesYOffset.roundToPx()) },
             state = lazyListState,
-            contentPadding = PaddingValues(start = sx(380), end = sx(20)),
+            contentPadding = PaddingValues(start = sx(418), end = sx(20)),  // Figma BOX: x = 418
             horizontalArrangement = Arrangement.spacedBy(sx(20))
         ) {
             // For Pakiety channel, use packages data
@@ -10014,7 +10036,8 @@ fun MojeUnifiedChannelRow(
                         focusRequester = focusRequester,
                         onFocusChange = { onChannelContentFocusChange(rowIndex, colIndex) },
                         sx = sx,
-                        sy = sy
+                        sy = sy,
+                        figmaBoxStyle = true
                     )
                 }
             } else {
@@ -10073,7 +10096,8 @@ fun MojeUnifiedChannelRow(
                                     onFocusChange = { onChannelContentFocusChange(rowIndex, colIndex) },
                                     sx = sx,
                                     sy = sy,
-                                    lazyListState = lazyListState
+                                    lazyListState = lazyListState,
+                                    figmaBoxStyle = true
                                     // No onClick for MOJE section
                                 )
                             }
@@ -10101,7 +10125,7 @@ fun MojeUnifiedChannelRow(
             if (firstVisibleContent != null) {
                 Box(
                     modifier = Modifier
-                        .offset(x = sx(380), y = sy(0))
+                        .offset(x = sx(418), y = sy(0))
                         .width(sx(1500))
                 ) {
                     Column(
@@ -10152,7 +10176,7 @@ fun MojeUnifiedChannelRow(
         // Title above scrolled list for app-icons (like TELEWIZJA)
         val isCurrentRow = rowIndex == focusedRowIndex
         if (isAppIcons && isCurrentRow && focusedColIndex >= 0 && lazyListState.firstVisibleItemIndex > 0) {
-            Box(modifier = Modifier.offset(x = sx(80), y = sy(-45))) {
+            Box(modifier = Modifier.offset(x = sx(98), y = sy(-45))) {
                 Text(
                     text = channel,
                     color = Color(0xFFEEEEEE),
@@ -10170,7 +10194,7 @@ fun MojeUnifiedChannelRow(
         // CategoryIcon (hidden for "Skróty", Headers, and "Skróty v2 Moje")
         if (!channel.startsWith("[HEADER") && channel != "Skróty" && channel != "Skróty v2 Moje") {
         Box(modifier = Modifier
-            .offset(x = sx(80), y = sy(0))
+            .offset(x = sx(98), y = sy(0))   // Figma BOX: x = 98
             .alpha(categoryAlpha)
             .zIndex(categoryZIndex)
         ) {
@@ -10206,7 +10230,12 @@ fun MojeUnifiedChannelRow(
             )
 
             CategoryIcon(
-                text = channel,
+                // Figma BOX: zwykła wielkość liter (klucze wierszy zostają bez zmian)
+                text = when (channel) {
+                    "SERIE" -> "Serie"
+                    "ZAPLANOWANE" -> "Zaplanowane"
+                    else -> channel
+                },
                 isFocused = categoryIsFocused,
                 onClick = {
                     // Wiersze nagrań linkują do gridu zarządzania — wariant 3
@@ -10245,7 +10274,14 @@ fun MojeUnifiedChannelRow(
                 showChevron = (channel == "Moje nagrania" && toggleNagraniaExpansion != null),
                 onChevronClick = if (channel == "Moje nagrania" && toggleNagraniaExpansion != null) {
                     { toggleNagraniaExpansion.invoke() }
-                } else null
+                } else null,
+                // Figma BOX „Main menu item”: 240 × 208, radius 12, tło #00000033,
+                // ikona 48, fokus = aqua ring 8 px na zewnątrz
+                containerHeightOverride = sy(208),
+                cornerRadiusOverride = sx(12),
+                backgroundColorOverride = Color(0x33000000),
+                outsideFocusBorderPx = 8,
+                iconSizeOverride = sx(48)
             )
         }
         }  // end if (!channel.startsWith("[HEADER") && channel != "Skróty" && channel != "Skróty v2 Moje")
@@ -10255,10 +10291,13 @@ fun MojeUnifiedChannelRow(
 
 // Helper function to calculate Y position for MOJE channels
 // MOJE Screen spacing constants - CategoryIcon height (216px) + spacing
-private const val MOJE_FIXED_FOCUS_Y = 340 // Focused channel always at this height
+// Figma BOX „Moje” (9001:50200): zfokusowany wiersz na Y=280 (wiersz ma padding 20 → 260),
+// wiersze 208 px co 24 px (rozstaw 232), nagłówek sekcji 80 px + 24 px.
+private const val MOJE_FIXED_FOCUS_Y = 260 // Focused channel always at this height (Figma: 280 − padding 20)
+private const val MOJE_HEADER_ROW_HEIGHT = 104 // Figma: nagłówek 80 px + odstęp 24 px
 // Horizontal miniatures (Oglądaj dalej, Nagrania, Do obejrzenia) - small spacing
-private const val MOJE_HORIZONTAL_NORMAL_ROW_HEIGHT = 256 // CategoryIcon (216px) + spacing (40px)
-private const val MOJE_HORIZONTAL_EXPANDED_ROW_HEIGHT = 546 // CategoryIcon (216px) + miniatures (290px) + spacing (40px)
+private const val MOJE_HORIZONTAL_NORMAL_ROW_HEIGHT = 232 // Figma: kafel 208 px + odstęp 24 px
+private const val MOJE_HORIZONTAL_EXPANDED_ROW_HEIGHT = 522 // 232 + miniatures (290px)
 // Vertical posters (Pakiety, Wypożyczone) - large spacing
 private const val MOJE_VERTICAL_NORMAL_ROW_HEIGHT = 346 // CategoryIcon (216px) + spacing (130px)
 private const val MOJE_VERTICAL_EXPANDED_ROW_HEIGHT = 636 // CategoryIcon (216px) + miniatures (290px) + spacing (130px)
@@ -10337,8 +10376,8 @@ private const val MOJE_SHORTCUTS_V2_EXPANDED_ROW_HEIGHT = 160 // NO expansion - 
 private const val MOJE_SHORTCUTS_V4_STORAGE_ROW_HEIGHT = 200
 private const val MOJE_CONTENT_FOCUS_EXTRA_SPACING = 100 // Extra spacing above focused content row
 // App-icons (Moja lista kanałów) - NO expansion like TELEWIZJA
-private const val MOJE_APP_ICONS_NORMAL_ROW_HEIGHT = 256  // CategoryIcon (216px) + spacing (40px)
-private const val MOJE_APP_ICONS_EXPANDED_ROW_HEIGHT = 256 // NO expansion - always 256px (like TELEWIZJA)
+private const val MOJE_APP_ICONS_NORMAL_ROW_HEIGHT = 232  // Figma: kafel 208 px + odstęp 24 px
+private const val MOJE_APP_ICONS_EXPANDED_ROW_HEIGHT = 232 // NO expansion
 
 // MOJE Sub-Channel spacing constants (Phase 4) - For expandable NAGRANIA channel
 private const val MOJE_SUB_CHANNEL_NORMAL_HEIGHT = 180 // SubChannelIcon (140px) + spacing (40px)
@@ -10426,14 +10465,17 @@ private fun calculateMojeChannelYPosition(
     focusedRowIndex: Int,
     focusedColIndex: Int,
     channels: List<String>,
-    sy: (Int) -> androidx.compose.ui.unit.Dp
+    sy: (Int) -> androidx.compose.ui.unit.Dp,
+    // Wiersze bez treści — pusty "Wypożyczone" rysuje banner 208 px (Figma),
+    // więc nie dostaje wysokości wiersza plakatów pionowych
+    emptyRows: Set<String> = emptySet()
 ): androidx.compose.ui.unit.Dp {
     // Determine channel type: header, shortcuts, shortcuts-v2, vertical posters, app-icons, or horizontal miniatures
     val channelName = channels.getOrNull(rowIndex) ?: ""
     val isHeader = channelName.startsWith("[HEADER")
     val isShortcuts = channelName == "Skróty"
     val isShortcutsV2 = channelName == "Skróty v2 Moje"
-    val isVertical = channelName == "Wypożyczone"
+    val isVertical = channelName .let { it == "Wypożyczone" && it !in emptyRows }
     val isAppIcons = channelName == "Moja lista kanałów"  // App-icons - NO expansion
     // Wariant 4 rozpoznajemy po nazwie headera (tylko on ma tytuł sekcji w wierszu
     // nagłówka). W nim wiersz "Skróty v2 Moje" mieści panel zajętości, więc jest
@@ -10444,7 +10486,7 @@ private fun calculateMojeChannelYPosition(
         MOJE_SHORTCUTS_V2_NORMAL_ROW_HEIGHT
     }
     val normalRowHeight = when {
-        isHeader -> 80                               // Header: 80px content, 0px spacing
+        isHeader -> MOJE_HEADER_ROW_HEIGHT                               // Header: 80px content, 0px spacing
         isShortcuts -> MOJE_SHORTCUTS_NORMAL_ROW_HEIGHT
         isShortcutsV2 -> shortcutsV2Height
         isVertical -> MOJE_VERTICAL_NORMAL_ROW_HEIGHT
@@ -10452,7 +10494,7 @@ private fun calculateMojeChannelYPosition(
         else -> MOJE_HORIZONTAL_NORMAL_ROW_HEIGHT
     }
     val expandedRowHeight = when {
-        isHeader -> 80                               // Header: no expansion
+        isHeader -> MOJE_HEADER_ROW_HEIGHT                               // Header: no expansion
         isShortcuts -> MOJE_SHORTCUTS_EXPANDED_ROW_HEIGHT
         isShortcutsV2 -> shortcutsV2Height   // brak rozwijania — ta sama wysokość
         isVertical -> MOJE_VERTICAL_EXPANDED_ROW_HEIGHT
@@ -10483,10 +10525,10 @@ private fun calculateMojeChannelYPosition(
                 val betweenIsHeader = betweenChannelName.startsWith("[HEADER")
                 val betweenIsShortcuts = betweenChannelName == "Skróty"
                 val betweenIsShortcutsV2 = betweenChannelName == "Skróty v2 Moje"
-                val betweenIsVertical = betweenChannelName == "Wypożyczone"
+                val betweenIsVertical = betweenChannelName .let { it == "Wypożyczone" && it !in emptyRows }
                 val betweenIsAppIcons = betweenChannelName == "Moja lista kanałów"
                 val betweenRowHeight = when {
-                    betweenIsHeader -> 80                        // Header: 0px spacing
+                    betweenIsHeader -> MOJE_HEADER_ROW_HEIGHT                        // Header: 0px spacing
                     betweenIsShortcuts -> MOJE_SHORTCUTS_NORMAL_ROW_HEIGHT
                     betweenIsShortcutsV2 -> shortcutsV2Height
                     betweenIsVertical -> MOJE_VERTICAL_NORMAL_ROW_HEIGHT
@@ -10508,7 +10550,7 @@ private fun calculateMojeChannelYPosition(
             // Przy 160 to było 10 px (niewidoczne), przy panelu zajętości 200 — 50 px.
             val focusedIsShortcutsV1 = focusedChannelName == "Skróty"
             val focusedIsShortcutsV2 = focusedChannelName == "Skróty v2 Moje"
-            val focusedIsVertical = focusedChannelName == "Wypożyczone"
+            val focusedIsVertical = focusedChannelName .let { it == "Wypożyczone" && it !in emptyRows }
             val focusedIsAppIcons = focusedChannelName == "Moja lista kanałów"
             val focusedChannelExpansion = if (focusedColIndex >= 0) {
                 when {
@@ -10538,10 +10580,10 @@ private fun calculateMojeChannelYPosition(
                 val betweenIsHeader = betweenChannelName.startsWith("[HEADER")
                 val betweenIsShortcuts = betweenChannelName == "Skróty"
                 val betweenIsShortcutsV2 = betweenChannelName == "Skróty v2 Moje"
-                val betweenIsVertical = betweenChannelName == "Wypożyczone"
+                val betweenIsVertical = betweenChannelName .let { it == "Wypożyczone" && it !in emptyRows }
                 val betweenIsAppIcons = betweenChannelName == "Moja lista kanałów"
                 val betweenRowHeight = when {
-                    betweenIsHeader -> 80                        // Header: 0px spacing
+                    betweenIsHeader -> MOJE_HEADER_ROW_HEIGHT                        // Header: 0px spacing
                     betweenIsShortcuts -> MOJE_SHORTCUTS_NORMAL_ROW_HEIGHT
                     betweenIsShortcutsV2 -> shortcutsV2Height
                     betweenIsVertical -> MOJE_VERTICAL_NORMAL_ROW_HEIGHT
@@ -19016,7 +19058,10 @@ private fun ContentCard(
     showChannelNumber: Boolean = true,
     showChannelLogo: Boolean = true,       // false → ukryj logo kanału w lewym dolnym rogu (np. APLIKACJE)
     trailerUrl: String? = null,            // gdy podany i karta focused — po 2s odpala trailer overlay
-    trailerStartPositionMs: Long = 0L      // od jakiej sekundy odpalić trailer
+    trailerStartPositionMs: Long = 0L,     // od jakiej sekundy odpalić trailer
+    // Figma BOX „content_card_NEW” (MOJE): numer w ramce 2 px #EEEEEE66 / Medium 24,
+    // logo kanału 80 px (x 8, y 132), tytuł 1 linia Bold 20/28 od x 96
+    figmaBoxStyle: Boolean = false
 ) {
     var contentCardLongHandled by remember { mutableStateOf(false) }
     val baseWidth = sx(368)
@@ -19133,9 +19178,15 @@ private fun ContentCard(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
-                    .height(sy(88))
+                    .height(sy(if (figmaBoxStyle) 118 else 88))
                     .background(
-                        brush = Brush.verticalGradient(
+                        // Figma BOX: black 0% (33%) → 80% (63%) → black (98%)
+                        brush = if (figmaBoxStyle) Brush.verticalGradient(
+                            0f to Color.Transparent,
+                            0.33f to Color.Transparent,
+                            0.63f to Color.Black.copy(alpha = 0.8f),
+                            0.98f to Color.Black
+                        ) else Brush.verticalGradient(
                             colors = listOf(
                                 Color.Transparent,
                                 Color.Black.copy(alpha = 0.8f),
@@ -19155,16 +19206,24 @@ private fun ContentCard(
             Box(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .padding(end = sx(12), top = sy(12))
-                    .border(width = sx(1), color = Color.White.copy(alpha = 0.4f), shape = RoundedCornerShape(sx(4)))
-                    .padding(horizontal = sx(12), vertical = sy(8)),
+                    .padding(end = sx(12), top = sy(if (figmaBoxStyle) 16 else 12))
+                    .then(
+                        if (figmaBoxStyle) Modifier
+                            .height(sy(40))
+                            .border(width = sx(2), color = Color(0x66EEEEEE), shape = RoundedCornerShape(sx(4)))
+                            .padding(horizontal = sx(10))
+                        else Modifier
+                            .border(width = sx(1), color = Color.White.copy(alpha = 0.4f), shape = RoundedCornerShape(sx(4)))
+                            .padding(horizontal = sx(12), vertical = sy(8))
+                    ),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
                     text = channelNumber,
-                    color = Color.White,
-                    fontSize = (20 * (sy(1).value / 1.dp.value)).sp,
-                    fontWeight = FontWeight.Medium
+                    color = if (figmaBoxStyle) Color(0xFFEEEEEE) else Color.White,
+                    fontSize = ((if (figmaBoxStyle) 24 else 20) * (sy(1).value / 1.dp.value)).sp,
+                    fontWeight = FontWeight.Medium,
+                    letterSpacing = if (figmaBoxStyle) (0.48 * (sy(1).value / 1.dp.value)).sp else androidx.compose.ui.unit.TextUnit.Unspecified
                 )
             }
         }
@@ -19181,9 +19240,9 @@ private fun ContentCard(
                 contentScale = ContentScale.Fit,
                 modifier = Modifier
                     .align(Alignment.BottomStart)
-                    .padding(start = sx(12))
-                    .offset(y = sy(8))
-                    .size(sx(64))
+                    .padding(start = sx(if (figmaBoxStyle) 8 else 12))
+                    .offset(y = sy(if (figmaBoxStyle) 4 else 8))
+                    .size(sx(if (figmaBoxStyle) 80 else 64))
                     .zIndex(3f)
             )
         }
@@ -19193,9 +19252,9 @@ private fun ContentCard(
                 modifier = Modifier
                     .align(Alignment.BottomStart)
                     .padding(
-                        start = sx(if (hasLogo) 12 + 64 + 8 else 12),
-                        bottom = sy(12),
-                        end = sx(12)
+                        start = sx(if (figmaBoxStyle) 96 else if (hasLogo) 12 + 64 + 8 else 12),
+                        bottom = sy(if (figmaBoxStyle) 20 else 12),
+                        end = sx(if (figmaBoxStyle) 22 else 12)
                     )
             ) {
                 Text(
@@ -19203,7 +19262,9 @@ private fun ContentCard(
                     color = Color.White,
                     fontSize = (20 * (sy(1).value / 1.dp.value)).sp,
                     fontWeight = FontWeight.Bold,
-                    maxLines = 2,
+                    lineHeight = if (figmaBoxStyle) (28 * (sy(1).value / 1.dp.value)).sp else androidx.compose.ui.unit.TextUnit.Unspecified,
+                    letterSpacing = if (figmaBoxStyle) (0.4 * (sy(1).value / 1.dp.value)).sp else androidx.compose.ui.unit.TextUnit.Unspecified,
+                    maxLines = if (figmaBoxStyle) 1 else 2,
                     overflow = TextOverflow.Ellipsis
                 )
             }
@@ -20705,7 +20766,10 @@ private fun PackageCard(
     focusRequester: FocusRequester,
     onFocusChange: () -> Unit,
     sx: (Int) -> androidx.compose.ui.unit.Dp,
-    sy: (Int) -> androidx.compose.ui.unit.Dp
+    sy: (Int) -> androidx.compose.ui.unit.Dp,
+    // Figma BOX „package_card” (MOJE): tło #00000033 i nazwa pakietu tekstem
+    // Manrope Bold 48 zamiast grafiki logo
+    figmaBoxStyle: Boolean = false
 ) {
     val itemWidth = sx(368)
     val itemHeight = sy(208)
@@ -20726,13 +20790,30 @@ private fun PackageCard(
             .onFocusChanged { if (it.isFocused) onFocusChange() }
             .focusable()
     ) {
-        // Black background with 50% opacity
+        // Black background with 50% opacity (Figma BOX: 20%)
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.5f))
+                .background(Color.Black.copy(alpha = if (figmaBoxStyle) 0.2f else 0.5f))
         )
 
+        if (figmaBoxStyle) {
+            // Nazwa z opisu ("Pakiet Optymalny to…" → "Optymalny"), inaczej tytuł
+            val shortName = remember(packageItem) {
+                Regex("""Pakiet\s+(\p{L}+)""").find(packageItem.description)?.groupValues?.get(1)
+                    ?: packageItem.title
+            }
+            Text(
+                text = shortName,
+                color = Color(0xFFEEEEEE),
+                fontFamily = ManropeFamily,
+                fontWeight = FontWeight.Bold,
+                fontSize = (48 * (sy(1).value / 1.dp.value)).sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.align(Alignment.Center).padding(horizontal = sx(24))
+            )
+        } else
         // Package image centered (larger fill for better visibility)
         AsyncImage(
             model = packageItem.imageUrl,

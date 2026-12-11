@@ -1133,11 +1133,17 @@ internal fun StorageInfoPanel(
     sx: (Int) -> Dp,
     sy: (Int) -> Dp,
     scaleY: Float,
+    // Figma BOX (MOJE „miejsce na nagrania”): tło #00000033, radius 12,
+    // info 528 px z odstępem 8 → panel 152 px wysokości
+    figmaBoxStyle: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     Row(
         modifier = modifier
-            .background(Color(0xFF1A0C2C), RoundedCornerShape(sx(32)))
+            .then(
+                if (figmaBoxStyle) Modifier.background(Color(0x33000000), RoundedCornerShape(sx(12)))
+                else Modifier.background(Color(0xFF1A0C2C), RoundedCornerShape(sx(32)))
+            )
             .padding(sx(24)),
         horizontalArrangement = Arrangement.spacedBy(sx(32)),
         verticalAlignment = Alignment.CenterVertically
@@ -1155,8 +1161,8 @@ internal fun StorageInfoPanel(
 
         // Storage info text + progress bar
         Column(
-            modifier = Modifier.width(sx(527)),
-            verticalArrangement = Arrangement.spacedBy(sy(16))
+            modifier = Modifier.width(sx(if (figmaBoxStyle) 528 else 527)),
+            verticalArrangement = Arrangement.spacedBy(sy(if (figmaBoxStyle) 8 else 16))
         ) {
             // Label
             Text(
