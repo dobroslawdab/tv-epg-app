@@ -30,8 +30,8 @@ android {
           applicationId = "com.uxellence.tv.prod"
           minSdk = 23  // Compose 1.10.0 requires minSdk 23
           targetSdk = 36
-          versionCode = 82
-          versionName = "5.22.0"
+          versionCode = 84
+          versionName = "5.23.0"
   
           // Specify the ABIs to build for. Including both 32-bit and 64-bit ensures compatibility.
           ndk {
